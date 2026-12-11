@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f8c8dc">
+<title>سويتي لاند - الطلبات</title>
+<style>
+:root{--pink:#f8c8dc;--pink2:#e8749f;--mint:#cdeedd;--cream:#fff8f0;--ink:#4a3340;--line:#f0d9e3}
+*{box-sizing:border-box;font-family:Tahoma,Arial,sans-serif}
+body{margin:0;background:var(--cream);color:var(--ink);padding-bottom:40px}
+header{background:var(--pink);padding:14px;text-align:center;font-size:22px;font-weight:bold}
+nav{display:flex;gap:8px;padding:10px;position:sticky;top:0;background:var(--cream);z-index:5}
+nav button{flex:1;padding:14px 4px;font-size:16px;border:0;border-radius:14px;background:#fff;color:var(--ink);box-shadow:0 1px 3px #0001}
+nav button.on{background:var(--pink2);color:#fff}
+.card{background:#fff;border-radius:18px;margin:10px;padding:14px;box-shadow:0 2px 6px #0001}
+input,select{width:100%;padding:14px;font-size:18px;border:2px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
+label{display:block;margin:8px 0 4px;font-size:15px}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.btn{width:100%;padding:16px;font-size:18px;border:0;border-radius:14px;background:var(--pink2);color:#fff;margin-top:10px;font-weight:bold}
+.btn.mint{background:#6fc9a0}.btn.grey{background:#bbb}.btn.sm{width:auto;padding:10px 14px;font-size:15px;margin:0}
+.line{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px dashed var(--line)}
+.total{font-size:24px;font-weight:bold;text-align:center;background:var(--mint);border-radius:14px;padding:12px;margin-top:10px}
+.muted{color:#8a7480;font-size:14px}
+.x{background:#fde;border:0;border-radius:10px;padding:8px 12px;color:#c33;font-size:16px}
+.pr{display:flex;gap:8px;align-items:center;margin:6px 0}.pr input:first-child{flex:2}.pr input{flex:1}
+.hide{display:none}
+</style>
+</head>
+<body>
+<header>🍬 سويتي لاند</header>
+<nav>
+<button id="t1" class="on" onclick="tab(1)">طلب جديد</button>
+<button id="t2" onclick="tab(2)">طلبات اليوم</button>
+<button id="t3" onclick="tab(3)">الأسعار</button>
+</nav>
+
+<section id="s1">
+<div class="card">
+<label>اسم العميل</label><input id="cust" placeholder="مثال: أحمد محمد">
+</div>
+<div class="card">
+<label>الصنف</label><select id="item" onchange="unitHint()"></select>
+<label id="qlab">الوزن بالكيلو (مثال 0.5)</label>
+<input id="qty" type="number" inputmode="decimal" step="0.05" min="0" placeholder="0.5">
+<button class="btn mint" onclick="addLine()">＋ أضف الصنف</button>
+</div>
+<div class="card"><div id="lines"><span class="muted">لسه مفيش أصناف</span></div>
+<div class="total">الإجمالي: <span id="grand">0</span> جنيه</div>
+<button class="btn" onclick="saveOrder()" id="savebtn">💾 حفظ الطلب</button>
+<button class="btn grey hide" id="cancelEdit" onclick="resetForm()">إلغاء التعديل</button>
+</div>
+</section>
+
+<section id="s2" class="hide">
+<div class="card"><button class="btn mint" onclick="exportCSV()">⬇ تصدير CSV (كل الطلبات)</button>
+<div class="total" id="daytotal"></div></div>
+<div id="orders"></div>
+</section>
+
+<section id="s3" class="hide">
+<div class="card"><div class="muted">الأسعار بالجنيه. النوع: كيلو أو قطعة.</div><div id="plist"></div>
+<button class="btn grey" onclick="addPrice()">＋ صنف جديد</button>
+<button class="btn" onclick="savePrices()">💾 حفظ الأسعار</button></div>
+</section>
+
+<script>
+// ===== الأسعار: عدّلها هنا أو من شاشة "الأسعار". unit: "kg" = سعر الكيلو ، "pc" = سعر القطعة =====
+const DEFAULT_PRICES=[
+{name:"بسكوت شيكولاته",price:200,unit:"kg"},
+{name:"بسكوت فانيليا",price:190,unit:"kg"},
+{name:"بسكوت برتقال",price:195,unit:"kg"},
+{name:"بسكوت نشادر",price:190,unit:"kg"},
+{name:"بسكوت ميلكا",price:260,unit:"kg"},
+{name:"بسكوت بيمبو",price:260,unit:"kg"},
+{name:"لانك شاير",price:300,unit:"kg"},
+{name:"بسكوت قهوه",price:340,unit:"kg"},
+{name:"كوكيز شيكولاته",price:260,unit:"kg"},
+{name:"كوكيز فانيليا",price:200,unit:"kg"},
+{name:"بيتي فور",price:280,unit:"kg"},
+{name:"سابليه",price:330,unit:"kg"},
+{name:"منين بعجوه",price:200,unit:"kg"},
+{name:"كب فادج",price:40,unit:"pc"},
+{name:"كب نوتيلا",price:35,unit:"pc"},
+{name:"كب فانيليا",price:30,unit:"pc"},
+{name:"كب تيراميسو",price:50,unit:"pc"},
+{name:"كب تشيز كيك",price:55,unit:"pc"},
+{name:"هاني كيك",price:50,unit:"pc"}
+];
+const $=id=>document.getElementById(id);
+const ld=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
+let prices=ld("sl_prices",DEFAULT_PRICES), orders=ld("sl_orders",[]), cur=[], editId=null;
+const money=n=>(Math.round(n*100)/100).toLocaleString("en");
+const today=()=>new Date().toISOString().slice(0,10);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function tab(n){[1,2,3].forEach(i=>{$("s"+i).classList.toggle("hide",i!=n);$("t"+i).classList.toggle("on",i==n)});
+ if(n==2)renderOrders(); if(n==3)renderPrices(); if(n==1)fillItems();}
+function fillItems(){const v=$("item").value;$("item").innerHTML=prices.map((p,i)=>`<option value="${i}">${esc(p.name)} — ${p.price} ${p.unit=="kg"?"ج/كجم":"ج/قطعة"}</option>`).join("");if(v)$("item").value=v;unitHint()}
+function unitHint(){const p=prices[$("item").value];if(!p)return;$("qlab").textContent=p.unit=="kg"?"الوزن بالكيلو (مثال 0.5)":"العدد (قطع)"}
+function addLine(){const p=prices[$("item").value],q=parseFloat($("qty").value);
+ if(!p||!(q>0)){alert("اكتب الوزن أو العدد");return}
+ cur.push({name:p.name,unit:p.unit,price:p.price,qty:q});$("qty").value="";renderLines()}
+function lineTotal(l){return l.price*l.qty}
+function renderLines(){const t=cur.reduce((s,l)=>s+lineTotal(l),0);
+ $("lines").innerHTML=cur.length?cur.map((l,i)=>`<div class="line"><div><b>${esc(l.name)}</b><div class="muted">${l.qty} ${l.unit=="kg"?"كجم":"قطعة"} × ${l.price}</div></div><div><b>${money(lineTotal(l))}</b> ج <button class="x" onclick="cur.splice(${i},1);renderLines()">✕</button></div></div>`).join(""):'<span class="muted">لسه مفيش أصناف</span>';
+ $("grand").textContent=money(t)}
+function resetForm(){cur=[];editId=null;$("cust").value="";$("savebtn").textContent="💾 حفظ الطلب";$("cancelEdit").classList.add("hide");renderLines()}
+function saveOrder(){const name=$("cust").value.trim();
+ if(!name){alert("اكتب اسم العميل");return}
+ if(!cur.length){alert("أضف صنف على الأقل");return}
+ const o={id:editId||Date.now(),date:editId?(orders.find(x=>x.id==editId)||{}).date||today():today(),time:new Date().toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit"}),customer:name,lines:cur,total:cur.reduce((s,l)=>s+lineTotal(l),0)};
+ orders=editId?orders.map(x=>x.id==editId?o:x):[...orders,o];
+ localStorage.setItem("sl_orders",JSON.stringify(orders));resetForm();tab(2)}
+function renderOrders(){const t=orders.filter(o=>o.date==today());
+ $("daytotal").textContent=`طلبات اليوم: ${t.length} — ${money(t.reduce((s,o)=>s+o.total,0))} جنيه`;
+ $("orders").innerHTML=t.slice().reverse().map(o=>`<div class="card"><div class="line"><b>${esc(o.customer)}</b><span class="muted">${o.time||""}</span></div>${o.lines.map(l=>`<div class="muted">${esc(l.name)}: ${l.qty} ${l.unit=="kg"?"كجم":"قطعة"} = ${money(lineTotal(l))}</div>`).join("")}<div class="total">${money(o.total)} جنيه</div><div class="row" style="margin-top:8px"><button class="btn sm" onclick="editOrder(${o.id})">✏️ تعديل</button><button class="btn sm grey" onclick="delOrder(${o.id})">🗑 حذف</button></div></div>`).join("")||'<div class="card muted">مفيش طلبات النهارده</div>'}
+function delOrder(id){if(!confirm("حذف الطلب؟"))return;orders=orders.filter(o=>o.id!=id);localStorage.setItem("sl_orders",JSON.stringify(orders));renderOrders()}
+function editOrder(id){const o=orders.find(x=>x.id==id);editId=id;cur=o.lines.map(l=>({...l}));$("cust").value=o.customer;$("savebtn").textContent="💾 حفظ التعديل";$("cancelEdit").classList.remove("hide");tab(1);renderLines()}
+function exportCSV(){const r=[["التاريخ","الوقت","العميل","الصنف","الكمية","الوحدة","سعر الوحدة","إجمالي السطر","إجمالي الطلب"]];
+ orders.forEach(o=>o.lines.forEach(l=>r.push([o.date,o.time||"",o.customer,l.name,l.qty,l.unit=="kg"?"كجم":"قطعة",l.price,lineTotal(l),o.total])));
+ const csv="﻿"+r.map(x=>x.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(",")).join("\n");
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="sweetyland-orders-"+today()+".csv";a.click()}
+function renderPrices(){$("plist").innerHTML=prices.map((p,i)=>`<div class="pr"><input value="${esc(p.name)}" onchange="prices[${i}].name=this.value"><input type="number" inputmode="decimal" value="${p.price}" onchange="prices[${i}].price=+this.value"><select style="flex:1;padding:14px 4px" onchange="prices[${i}].unit=this.value"><option value="kg" ${p.unit=="kg"?"selected":""}>كيلو</option><option value="pc" ${p.unit=="pc"?"selected":""}>قطعة</option></select><button class="x" onclick="prices.splice(${i},1);renderPrices()">✕</button></div>`).join("")}
+function addPrice(){prices.push({name:"صنف جديد",price:0,unit:"kg"});renderPrices()}
+function savePrices(){localStorage.setItem("sl_prices",JSON.stringify(prices));alert("تم حفظ الأسعار");fillItems()}
+fillItems();renderLines();
+</script>
+</body>
+</html>
