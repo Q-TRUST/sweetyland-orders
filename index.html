@@ -61,7 +61,6 @@ label{display:block;margin:8px 0 4px;font-size:15px}
 
 <section id="s3" class="hide">
 <div class="card"><label>اسم البائع / الفرع</label><input id="seller" placeholder="مثال: فرع 1">
-<label>رابط المزامنة (Google Sheet)</label><input id="syncurl" placeholder="https://script.google.com/macros/s/.../exec" style="font-size:14px">
 <button class="btn mint" onclick="saveCfg()">💾 حفظ الإعدادات</button>
 <button class="btn grey" onclick="sync(true)">🔄 مزامنة الآن</button><div class="muted" id="syncstat" style="margin-top:8px"></div></div>
 <div class="card"><div class="muted">الأسعار بالجنيه. النوع: كيلو أو قطعة.</div><div id="plist"></div>
@@ -94,7 +93,7 @@ const DEFAULT_PRICES=[
 ];
 const $=id=>document.getElementById(id);
 const ld=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
-const SYNC_URL=""; // رابط Apps Script (ممكن يتحط هنا مرة واحدة لكل الأجهزة)
+const SB="https://yggtdcqgcvfkioxxqwja.supabase.co/rest/v1/orders",KEY="sb_publishable_l_HFKhwbNF3Zfu63_P4I6A_RMvA3d6m"; // قاعدة البيانات (Supabase)
 let cfg=ld("sl_cfg",{}),prices=ld("sl_prices",DEFAULT_PRICES), orders=ld("sl_orders",[]), cur=[], editId=null;
 const money=n=>(Math.round(n*100)/100).toLocaleString("en");
 const today=()=>new Date().toLocaleDateString("sv-SE");
@@ -126,33 +125,40 @@ function renderOrders(){const f=$("filt").value;
  const t=orders.filter(o=>f=="all"||(f=="today"?o.date==today():!o.coll)).sort((a,b)=>b.id-a.id);
  $("daytotal").textContent=`عدد الطلبات: ${t.length} — ${money(t.reduce((s,o)=>s+o.total,0))} جنيه`;
  $("orders").innerHTML=t.map(o=>`<div class="card"><div class="line"><b>${esc(o.customer)}</b><span class="muted">${esc(o.date)} ${esc(o.time||"")} ${getUrl()?(pend(o.id)?"⏳":"✓"):""}</span></div>${o.seller?`<div class="muted">البائع: ${esc(o.seller)}</div>`:""}${(o.lines||[]).map(l=>`<div class="muted">${esc(l.name)}: ${l.qty} ${l.unit=="kg"?"كجم":"قطعة"} = ${money(lineTotal(l))}</div>`).join("")}<div class="total">${money(o.total)} جنيه</div><div class="sts">${STS.map(([k,l])=>`<button class="st ${o[k]?"on":""}" onclick="setSt(${o.id},'${k}')">${l}${o[k]?`<small>${esc(String(o[k]).slice(5))}</small>`:""}</button>`).join("")}</div><div class="row" style="margin-top:8px"><button class="btn sm" onclick="editOrder(${o.id})">✏️ تعديل</button><button class="btn sm grey" onclick="delOrder(${o.id})">🗑 حذف</button></div></div>`).join("")||'<div class="card muted">مفيش طلبات</div>'}
-function setSt(id,k){const o=orders.find(x=>x.id==id);o[k]=o[k]?"":nowStr();sv();enq({a:"st",id,k,v:o[k]?1:0});renderOrders()}
+function setSt(id,k){const o=orders.find(x=>x.id==id);o[k]=o[k]?"":nowStr();sv();enq({a:"st",id,k,v:o[k]});renderOrders()}
 function delOrder(id){if(!confirm("حذف الطلب؟"))return;orders=orders.filter(o=>o.id!=id);localStorage.setItem("sl_orders",JSON.stringify(orders));enq({a:"del",id});renderOrders()}
 function editOrder(id){const o=orders.find(x=>x.id==id);editId=id;cur=o.lines.map(l=>({...l}));$("cust").value=o.customer;$("savebtn").textContent="💾 حفظ التعديل";$("cancelEdit").classList.remove("hide");tab(1);renderLines()}
 function renderPrices(){$("plist").innerHTML=prices.map((p,i)=>`<div class="pr"><input value="${esc(p.name)}" onchange="prices[${i}].name=this.value"><input type="number" inputmode="decimal" value="${p.price}" onchange="prices[${i}].price=+this.value"><select style="flex:1;padding:14px 4px" onchange="prices[${i}].unit=this.value"><option value="kg" ${p.unit=="kg"?"selected":""}>كيلو</option><option value="pc" ${p.unit=="pc"?"selected":""}>قطعة</option></select><button class="x" onclick="prices.splice(${i},1);renderPrices()">✕</button></div>`).join("")}
 function addPrice(){prices.push({name:"صنف جديد",price:0,unit:"kg"});renderPrices()}
 function savePrices(){localStorage.setItem("sl_prices",JSON.stringify(prices));alert("تم حفظ الأسعار");fillItems()}
-const getUrl=()=>cfg.url||SYNC_URL;
+const getUrl=()=>1;
 const pend=id=>ld("sl_q",[]).some(x=>x.id==id);
 function enq(op){let q=ld("sl_q",[]);
  q=op.a=="del"?q.filter(x=>x.id!=op.id):q.filter(x=>!(x.a==op.a&&x.id==op.id&&x.k==op.k));
  q.push(op);localStorage.setItem("sl_q",JSON.stringify(q));sync()}
 let busy=0;
-async function sync(manual){const u=getUrl();
+const H={apikey:KEY,"Content-Type":"application/json"};
+const toRow=o=>({id:o.id,order_date:o.date,order_time:o.time,seller:o.seller,customer:o.customer,items:o.items,total:o.total,lines:o.lines});
+const fromRow=r=>({id:r.id,date:r.order_date,time:r.order_time,seller:r.seller,customer:r.customer,items:r.items,total:+r.total,lines:r.lines,done:r.done,deliv:r.deliv,coll:r.coll});
+async function send(op){const q=SB+"?id=eq."+op.id;let rs=[];
+ if(op.a=="up"){const b=toRow(op.o);rs.push(await fetch(SB,{method:"POST",headers:{...H,Prefer:"resolution=ignore-duplicates,return=minimal"},body:JSON.stringify({...b,done:op.o.done||"",deliv:op.o.deliv||"",coll:op.o.coll||""})}));delete b.id;rs.push(await fetch(q,{method:"PATCH",headers:H,body:JSON.stringify(b)}))}
+ else if(op.a=="st")rs.push(await fetch(q,{method:"PATCH",headers:H,body:JSON.stringify({[op.k]:op.v})}));
+ else rs.push(await fetch(q,{method:"PATCH",headers:H,body:JSON.stringify({deleted_at:new Date().toISOString()})}));
+ if(rs.some(r=>!r.ok))throw 0}
+async function sync(manual){
  const say=m=>{$("syncstat").textContent=m;$("syncstat2").textContent=m};
- if(!u){if(manual)say("حط رابط المزامنة من تبويب الأسعار");return}
  if(busy)return;busy=1;
  try{let q;
-  while((q=ld("sl_q",[])).length){const sent=JSON.stringify(q[0]);
-   const r=await fetch(u,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:sent});if(!(await r.json()).ok)throw 0;
+  while((q=ld("sl_q",[])).length){const sent=JSON.stringify(q[0]);await send(q[0]);
    q=ld("sl_q",[]);if(JSON.stringify(q[0])==sent){q.shift();localStorage.setItem("sl_q",JSON.stringify(q))}}
-  const j=await (await fetch(u+"?t="+Date.now())).json();if(!j.ok)throw 0;
-  if(!ld("sl_q",[]).length){orders=j.orders;sv()}
+  const r=await fetch(SB+"?select=*&deleted_at=is.null&order=id.desc&limit=2000",{headers:H});if(!r.ok)throw 0;
+  const j=await r.json();
+  if(!ld("sl_q",[]).length){orders=j.map(fromRow);sv()}
   say("✓ متحدّث "+new Date().toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}))}
  catch(e){say("⏳ مفيش نت أو فيه مشكلة، "+ld("sl_q",[]).length+" تعديل مستني الإرسال")}
  busy=0;if(!$("s2").classList.contains("hide"))renderOrders()}
-function saveCfg(){cfg={seller:$("seller").value.trim(),url:$("syncurl").value.trim()};localStorage.setItem("sl_cfg",JSON.stringify(cfg));sync(true)}
-$("seller").value=cfg.seller||"";$("syncurl").value=cfg.url||"";
+function saveCfg(){cfg={seller:$("seller").value.trim()};localStorage.setItem("sl_cfg",JSON.stringify(cfg));sync(true)}
+$("seller").value=cfg.seller||"";
 addEventListener("online",()=>sync());setInterval(()=>{if(!document.hidden)sync()},30000);sync();
 fillItems();renderLines();
 </script>
