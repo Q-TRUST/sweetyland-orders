@@ -59,6 +59,10 @@ label{display:block;margin:8px 0 4px;font-size:15px}
 </section>
 
 <section id="s3" class="hide">
+<div class="card"><label>اسم البائع / الفرع</label><input id="seller" placeholder="مثال: فرع 1">
+<label>رابط المزامنة (Google Sheet)</label><input id="syncurl" placeholder="https://script.google.com/macros/s/.../exec" style="font-size:14px">
+<button class="btn mint" onclick="saveCfg()">💾 حفظ الإعدادات</button>
+<button class="btn grey" onclick="flush(true)">🔄 مزامنة الآن</button><div class="muted" id="syncstat" style="margin-top:8px"></div></div>
 <div class="card"><div class="muted">الأسعار بالجنيه. النوع: كيلو أو قطعة.</div><div id="plist"></div>
 <button class="btn grey" onclick="addPrice()">＋ صنف جديد</button>
 <button class="btn" onclick="savePrices()">💾 حفظ الأسعار</button></div>
@@ -89,7 +93,8 @@ const DEFAULT_PRICES=[
 ];
 const $=id=>document.getElementById(id);
 const ld=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
-let prices=ld("sl_prices",DEFAULT_PRICES), orders=ld("sl_orders",[]), cur=[], editId=null;
+const SYNC_URL=""; // رابط Apps Script (ممكن يتحط هنا مرة واحدة لكل الأجهزة)
+let cfg=ld("sl_cfg",{}),prices=ld("sl_prices",DEFAULT_PRICES), orders=ld("sl_orders",[]), cur=[], editId=null;
 const money=n=>(Math.round(n*100)/100).toLocaleString("en");
 const today=()=>new Date().toISOString().slice(0,10);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -109,13 +114,13 @@ function resetForm(){cur=[];editId=null;$("cust").value="";$("savebtn").textCont
 function saveOrder(){const name=$("cust").value.trim();
  if(!name){alert("اكتب اسم العميل");return}
  if(!cur.length){alert("أضف صنف على الأقل");return}
- const o={id:editId||Date.now(),date:editId?(orders.find(x=>x.id==editId)||{}).date||today():today(),time:new Date().toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit"}),customer:name,lines:cur,total:cur.reduce((s,l)=>s+lineTotal(l),0)};
+ const o={id:editId||Date.now(),date:editId?(orders.find(x=>x.id==editId)||{}).date||today():today(),time:new Date().toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit"}),customer:name,lines:cur,total:cur.reduce((s,l)=>s+lineTotal(l),0),seller:cfg.seller||"",items:cur.map(l=>l.name+" "+l.qty+(l.unit=="kg"?"كجم":"قطعة")+" = "+lineTotal(l)).join(" | ")};
  orders=editId?orders.map(x=>x.id==editId?o:x):[...orders,o];
- localStorage.setItem("sl_orders",JSON.stringify(orders));resetForm();tab(2)}
+ localStorage.setItem("sl_orders",JSON.stringify(orders));enq({a:"up",id:o.id,o});resetForm();tab(2)}
 function renderOrders(){const t=orders.filter(o=>o.date==today());
  $("daytotal").textContent=`طلبات اليوم: ${t.length} — ${money(t.reduce((s,o)=>s+o.total,0))} جنيه`;
- $("orders").innerHTML=t.slice().reverse().map(o=>`<div class="card"><div class="line"><b>${esc(o.customer)}</b><span class="muted">${o.time||""}</span></div>${o.lines.map(l=>`<div class="muted">${esc(l.name)}: ${l.qty} ${l.unit=="kg"?"كجم":"قطعة"} = ${money(lineTotal(l))}</div>`).join("")}<div class="total">${money(o.total)} جنيه</div><div class="row" style="margin-top:8px"><button class="btn sm" onclick="editOrder(${o.id})">✏️ تعديل</button><button class="btn sm grey" onclick="delOrder(${o.id})">🗑 حذف</button></div></div>`).join("")||'<div class="card muted">مفيش طلبات النهارده</div>'}
-function delOrder(id){if(!confirm("حذف الطلب؟"))return;orders=orders.filter(o=>o.id!=id);localStorage.setItem("sl_orders",JSON.stringify(orders));renderOrders()}
+ $("orders").innerHTML=t.slice().reverse().map(o=>`<div class="card"><div class="line"><b>${esc(o.customer)}</b><span class="muted">${o.time||""} ${getUrl()?(pend(o.id)?"⏳":"✓"):""}</span></div>${o.lines.map(l=>`<div class="muted">${esc(l.name)}: ${l.qty} ${l.unit=="kg"?"كجم":"قطعة"} = ${money(lineTotal(l))}</div>`).join("")}<div class="total">${money(o.total)} جنيه</div><div class="row" style="margin-top:8px"><button class="btn sm" onclick="editOrder(${o.id})">✏️ تعديل</button><button class="btn sm grey" onclick="delOrder(${o.id})">🗑 حذف</button></div></div>`).join("")||'<div class="card muted">مفيش طلبات النهارده</div>'}
+function delOrder(id){if(!confirm("حذف الطلب؟"))return;orders=orders.filter(o=>o.id!=id);localStorage.setItem("sl_orders",JSON.stringify(orders));enq({a:"del",id});renderOrders()}
 function editOrder(id){const o=orders.find(x=>x.id==id);editId=id;cur=o.lines.map(l=>({...l}));$("cust").value=o.customer;$("savebtn").textContent="💾 حفظ التعديل";$("cancelEdit").classList.remove("hide");tab(1);renderLines()}
 function exportCSV(){const r=[["التاريخ","الوقت","العميل","الصنف","الكمية","الوحدة","سعر الوحدة","إجمالي السطر","إجمالي الطلب"]];
  orders.forEach(o=>o.lines.forEach(l=>r.push([o.date,o.time||"",o.customer,l.name,l.qty,l.unit=="kg"?"كجم":"قطعة",l.price,lineTotal(l),o.total])));
@@ -124,6 +129,19 @@ function exportCSV(){const r=[["التاريخ","الوقت","العميل","ا�
 function renderPrices(){$("plist").innerHTML=prices.map((p,i)=>`<div class="pr"><input value="${esc(p.name)}" onchange="prices[${i}].name=this.value"><input type="number" inputmode="decimal" value="${p.price}" onchange="prices[${i}].price=+this.value"><select style="flex:1;padding:14px 4px" onchange="prices[${i}].unit=this.value"><option value="kg" ${p.unit=="kg"?"selected":""}>كيلو</option><option value="pc" ${p.unit=="pc"?"selected":""}>قطعة</option></select><button class="x" onclick="prices.splice(${i},1);renderPrices()">✕</button></div>`).join("")}
 function addPrice(){prices.push({name:"صنف جديد",price:0,unit:"kg"});renderPrices()}
 function savePrices(){localStorage.setItem("sl_prices",JSON.stringify(prices));alert("تم حفظ الأسعار");fillItems()}
+const getUrl=()=>cfg.url||SYNC_URL;
+const pend=id=>ld("sl_q",[]).some(x=>x.id==id);
+function enq(op){const q=ld("sl_q",[]).filter(x=>x.id!=op.id);q.push(op);localStorage.setItem("sl_q",JSON.stringify(q));flush()}
+async function flush(manual){const u=getUrl(),st=$("syncstat");
+ if(!u){if(manual)st.textContent="حط رابط المزامنة الأول";return}
+ let q=ld("sl_q",[]),err=0;
+ while(q.length){try{const r=await fetch(u,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(q[0])});const j=await r.json();if(!j.ok)throw 0}catch(e){err=1;break}
+  q.shift();localStorage.setItem("sl_q",JSON.stringify(q))}
+ st.textContent=err?"⏳ مستني النت، "+q.length+" طلب لسه ما اتبعتش":"✓ كل الطلبات اتبعتت";
+ if(!$("s2").classList.contains("hide"))renderOrders()}
+function saveCfg(){cfg={seller:$("seller").value.trim(),url:$("syncurl").value.trim()};localStorage.setItem("sl_cfg",JSON.stringify(cfg));flush(true)}
+$("seller").value=cfg.seller||"";$("syncurl").value=cfg.url||"";
+addEventListener("online",()=>flush());flush();
 fillItems();renderLines();
 </script>
 </body>
