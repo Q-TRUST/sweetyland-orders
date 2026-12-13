@@ -207,7 +207,7 @@ function saveOrder(){const name=$("cust").value.trim();
 // ---- الطلبات ----
 const STS=[["done","✅ تم التنفيذ"],["deliv","🚚 تم التسليم"],["coll","💰 تم التحصيل"]];
 let ofilt="open";
-const OF=[["open","مفتوحة",o=>!(o.done&&o.deliv&&o.coll)],["closed","مكتملة",o=>o.done&&o.deliv&&o.coll],["all","الكل",o=>1],["nd","لم يُنفّذ",o=>!o.done],["nl","لم يُسلَّم",o=>!o.deliv],["nc","لم يُحصَّل",o=>!o.coll]];
+const OF=[["open","مفتوحة",o=>!(o.done&&o.deliv&&o.coll)],["closed","مكتملة",o=>o.done&&o.deliv&&o.coll]];
 function renderOrders(){const f=ofilt;
  $("chips").innerHTML=OF.map(([k,l,fn])=>`<button class="chip ${k==f?"on":""}" onclick="ofilt='${k}';renderOrders()">${l} (${orders.filter(fn).length})</button>`).join("");
  const t=orders.filter(OF.find(x=>x[0]==f)[2]).sort((a,b)=>b.id-a.id);
