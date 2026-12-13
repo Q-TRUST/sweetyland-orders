@@ -66,7 +66,7 @@ section.hide{display:none!important}
  .pr.m{grid-template-columns:3fr 1fr 1fr 40px}
  .ph{display:grid;grid-template-columns:2.4fr 1.6fr 1fr 1fr 40px;gap:8px;font-size:12px;color:#8a7480;border-bottom:1px solid var(--line);padding-bottom:4px}.ph.m{grid-template-columns:3fr 1fr 1fr 40px}
  .pr select{padding:7px 4px!important}
- #orders .card{max-width:760px}
+ #orders .card,#s2>.card:first-child{max-width:760px;margin-inline:auto}
  #cashlist,#debts,#debtlist,#buys,#reclist{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));align-items:start}
  .frm{display:grid;gap:10px;align-items:end}.frm .btn{margin:0;min-width:0;white-space:nowrap}.frm.add>*{margin-top:0}
  .frm.c3{grid-template-columns:1fr 1fr auto}.frm.c4{grid-template-columns:1fr 1fr 1fr auto}.frm.c5{grid-template-columns:1.4fr 1fr 1.4fr auto}.frm .row{gap:10px;flex:none}
@@ -83,7 +83,8 @@ section.hide{display:none!important}
 <nav id="nav"></nav>
 
 <section id="s1">
-<div class="card"><label>اسم العميل</label><input id="cust" placeholder="مثال: أحمد محمد"></div>
+<div class="card"><label>اسم العميل</label><input id="cust" placeholder="مثال: أحمد محمد">
+<div class="row"><div><label>تاريخ الطلب</label><input id="odate" type="date"></div><div><label>الوقت</label><input id="otime" type="time"></div></div></div>
 <div class="card">
 <label>الصنف</label><select id="item" onchange="unitHint()"></select>
 <label id="qlab">الوزن بالكيلو (مثال 0.5)</label>
@@ -195,28 +196,30 @@ function addLine(){const p=prices[$("item").value],q=parseFloat($("qty").value);
 function renderLines(){const t=cur.reduce((s,l)=>s+lineTotal(l),0);
  $("lines").innerHTML=cur.length?cur.map((l,i)=>`<div class="line"><div><b>${esc(l.name)}</b><div class="muted">${l.qty} ${uq(l.unit)} × ${l.price}</div></div><div><b>${money(lineTotal(l))}</b> ج <button class="x" onclick="cur.splice(${i},1);renderLines()">✕</button></div></div>`).join(""):'<span class="muted">لسه مفيش أصناف</span>';
  $("grand").textContent=money(t)}
-function resetForm(){cur=[];editId=null;$("cust").value="";$("savebtn").textContent="💾 حفظ الطلب";$("cancelEdit").classList.add("hide");renderLines()}
+function setDT(d,t){$("odate").value=d||today();$("otime").value=/^\d\d:\d\d$/.test(t||"")?t:hm()}
+function resetForm(){setDT();cur=[];editId=null;$("cust").value="";$("savebtn").textContent="💾 حفظ الطلب";$("cancelEdit").classList.add("hide");renderLines()}
 function saveOrder(){const name=$("cust").value.trim();
  if(!name){alert("اكتب اسم العميل");return}
  if(!cur.length){alert("أضف صنف على الأقل");return}
  const old=editId&&orders.find(x=>x.id==editId)||{};
- const o={done:"",deliv:"",coll:"",...old,id:editId||Date.now(),date:old.date||today(),time:old.time||hm(),customer:name,lines:cur,total:cur.reduce((s,l)=>s+lineTotal(l),0),seller:cfg.seller||old.seller||"",items:cur.map(l=>l.name+" "+l.qty+uq(l.unit)+" = "+lineTotal(l)).join(" | ")};
+ const o={done:"",deliv:"",coll:"",...old,id:editId||Date.now(),date:$("odate").value||today(),time:$("otime").value||hm(),customer:name,lines:cur,total:cur.reduce((s,l)=>s+lineTotal(l),0),seller:cfg.seller||old.seller||"",items:cur.map(l=>l.name+" "+l.qty+uq(l.unit)+" = "+lineTotal(l)).join(" | ")};
  orders=editId?orders.map(x=>x.id==editId?o:x):[...orders,o];
  st("sl_orders",orders);enq({a:"up",id:o.id,o});resetForm();tab(2)}
 
 // ---- الطلبات ----
 const STS=[["done","✅ تم التنفيذ"],["deliv","🚚 تم التسليم"],["coll","💰 تم التحصيل"]];
+const tk=o=>/^\d\d:\d\d$/.test(o.time||"")?o.time:"00:00";
 let ofilt="open";
 const OF=[["open","مفتوحة",o=>!(o.done&&o.deliv&&o.coll)],["closed","مكتملة",o=>o.done&&o.deliv&&o.coll]];
 function renderOrders(){const f=ofilt;
  $("chips").innerHTML=OF.map(([k,l,fn])=>`<button class="chip ${k==f?"on":""}" onclick="ofilt='${k}';renderOrders()">${l} (${orders.filter(fn).length})</button>`).join("");
- const t=orders.filter(OF.find(x=>x[0]==f)[2]).sort((a,b)=>a.id-b.id);
+ const t=orders.filter(OF.find(x=>x[0]==f)[2]).sort((a,b)=>String(a.date).localeCompare(String(b.date))||tk(a).localeCompare(tk(b))||a.id-b.id);
  $("daytotal").textContent=`عدد الطلبات: ${t.length} — ${money(t.reduce((s,o)=>s+o.total,0))} جنيه`;
  $("orders").innerHTML=t.map(o=>{
   return `<div class="card"><div class="line"><b>${esc(o.customer)}</b><span class="muted">${esc(o.date)} ${esc(o.time)} ${pend(o.id)?"⏳":"✓"}</span></div>${o.seller?`<div class="muted">البائع: ${esc(o.seller)}</div>`:""}${(o.lines||[]).map(l=>`<div class="muted">${esc(l.name)}: ${l.qty} ${uq(l.unit)} × ${l.price} = ${money(lineTotal(l))}</div>`).join("")}<div class="total">${money(o.total)} جنيه</div><div class="sts">${STS.map(([k,l])=>`<button class="st ${o[k]?"on":""}" onclick="setSt(${o.id},'${k}')">${l}${o[k]?`<small>${esc(String(o[k]).slice(5))}</small>`:""}</button>`).join("")}</div><div class="row" style="margin-top:8px"><button class="btn sm" onclick="editOrder(${o.id})">✏️ تعديل</button><button class="btn sm grey" onclick="delOrder(${o.id})">🗑 حذف</button></div></div>`}).join("")||'<div class="card muted">مفيش طلبات</div>'}
 function setSt(id,k){const o=orders.find(x=>x.id==id);o[k]=o[k]?"":nowStr();st("sl_orders",orders);enq({a:"st",id,k,v:o[k]});renderOrders()}
 function delOrder(id){if(!confirm("حذف الطلب؟"))return;orders=orders.filter(o=>o.id!=id);st("sl_orders",orders);enq({a:"del",id});renderOrders()}
-function editOrder(id){const o=orders.find(x=>x.id==id);editId=id;cur=o.lines.map(l=>({...l}));$("cust").value=o.customer;$("savebtn").textContent="💾 حفظ التعديل";$("cancelEdit").classList.remove("hide");tab(1);renderLines()}
+function editOrder(id){const o=orders.find(x=>x.id==id);editId=id;cur=o.lines.map(l=>({...l}));$("cust").value=o.customer;setDT(o.date,o.time);$("savebtn").textContent="💾 حفظ التعديل";$("cancelEdit").classList.remove("hide");tab(1);renderLines()}
 function addPay(kind,amount,note,customer,order_id){const p={id:Date.now(),pay_date:today(),kind,amount,note:note||"",customer:customer||"",order_id:order_id||null};
  pays.unshift(p);st("sl_pay",pays);enq({a:"pay",id:p.id,p});rerender()}
 
@@ -393,7 +396,7 @@ async function sync(manual){const say=m=>{$("syncstat").textContent=m;$("syncsta
  busy=0;rerender()}
 $("seller").value=cfg.seller||"";$("contact").value=cfg.contact||"01070675060";
 addEventListener("online",()=>sync());setInterval(()=>{if(!document.hidden)sync()},30000);
-buildNav();fillItems();renderLines();sync();
+buildNav();fillItems();renderLines();setDT();sync();
 </script>
 </body>
 </html>
