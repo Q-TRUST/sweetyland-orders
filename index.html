@@ -112,7 +112,7 @@ label{display:block;margin:8px 0 4px;font-size:15px}
 <button class="btn mint" onclick="menuPdf()">📄 المنيو (PDF)</button></div>
 </section>
 
-<div id="prt" class="hide"><div class="noprt"><button class="btn" onclick="window.print()">🖨 طباعة / حفظ PDF</button><button class="btn mint" onclick="copyPrt()">📋 نسخ كنص (واتساب)</button><button class="btn grey" onclick="$('prt').classList.add('hide')">إغلاق</button></div><div id="prtbody"></div></div>
+<div id="prt" class="hide"><div class="noprt"><button class="btn" onclick="sharePdf()">📤 مشاركة PDF (واتساب وغيره)</button><button class="btn grey" onclick="window.print()">🖨 طباعة / حفظ PDF</button><button class="btn mint" onclick="copyPrt()">📋 نسخ كنص (واتساب)</button><button class="btn grey" onclick="$('prt').classList.add('hide')">إغلاق</button></div><div id="prtbody"></div></div>
 <datalist id="cats"></datalist>
 <script>
 const SB="https://yggtdcqgcvfkioxxqwja.supabase.co/rest/v1/",KEY="sb_publishable_l_HFKhwbNF3Zfu63_P4I6A_RMvA3d6m";
@@ -200,21 +200,53 @@ function toggleBuy(id){const b=buys.find(x=>x.id==id);b.bought=b.bought?"":nowSt
 function delBuy(id){if(!confirm("حذف البند؟"))return;buys=buys.filter(x=>x.id!=id);st("sl_buys",buys);enq({a:"buydel",id});renderBuys()}
 
 // ---- طباعة / PDF ----
-let prtText="";
-function showPrt(html,text){$("prtbody").innerHTML=html;prtText=text;$("prt").classList.remove("hide")}
+let prtText="",prtDoc=[],prtName="";
+function showPrt(html,text,doc,name){$("prtbody").innerHTML=html;prtText=text;prtDoc=doc;prtName=name;$("prt").classList.remove("hide")}
+const logoImg=new Image();logoImg.src=document.querySelector(".hi").src;
+function drawDoc(doc){const PW=1240,PH=1754,MX=90,pages=[];let c,x,y;
+ const np=()=>{c=document.createElement("canvas");c.width=PW;c.height=PH;x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,PW,PH);x.direction="rtl";x.textBaseline="middle";pages.push(c);y=90};
+ const F=(z,b)=>x.font=(b?"bold ":"")+z+"px Tahoma,Arial,sans-serif",need=h=>{if(y+h>PH-100)np()};
+ const fit=(t,w)=>{t=String(t);while(x.measureText(t).width>w-16&&t.length>2)t=t.slice(0,-2)+"…";return t};
+ np();
+ doc.forEach(it=>{
+  if(it.t=="logo"){need(240);x.save();x.beginPath();x.arc(PW/2,y+85,85,0,7);x.clip();try{x.drawImage(logoImg,PW/2-85,y,170,170)}catch(e){}x.restore();y+=200}
+  else if(it.t=="title"){F(56,1);x.fillStyle="#e8749f";x.textAlign="center";x.fillText(it.s,PW/2,y+30);y+=84}
+  else if(it.t=="sub"){F(32);x.fillStyle="#333";x.textAlign="center";x.fillText(it.s,PW/2,y+20);y+=56}
+  else if(it.t=="h2"){need(140);F(42,1);x.fillStyle="#e8749f";x.textAlign="right";x.fillText(it.s,PW-MX,y+40);x.strokeStyle="#f8c8dc";x.lineWidth=4;x.beginPath();x.moveTo(MX,y+72);x.lineTo(PW-MX,y+72);x.stroke();y+=96}
+  else if(it.t=="row"){need(62);x.fillStyle="#222";F(33);x.textAlign="right";x.fillText(fit(it.r,820),PW-MX,y+24);F(33,1);x.textAlign="left";x.fillText(it.l,MX,y+24);x.strokeStyle="#ddd";x.lineWidth=2;x.setLineDash([3,6]);x.beginPath();x.moveTo(MX,y+52);x.lineTo(PW-MX,y+52);x.stroke();x.setLineDash([]);y+=62}
+  else if(it.t=="table"){const W=[190,330,180,180,180];[it.head,...it.rows].forEach((r,ri)=>{need(60);let right=PW-MX;const hd=ri==0||r.tot;r.cells.forEach((v,i)=>{const w=W[i],l=right-w;x.fillStyle=ri==0?"#f8c8dc":r.tot?"#fdeaf2":"#fff";x.fillRect(l,y,w,56);x.strokeStyle="#ccc";x.lineWidth=2;x.strokeRect(l,y,w,56);x.fillStyle="#222";F(28,hd);x.textAlign="center";x.fillText(fit(v,w),l+w/2,y+28);right=l});y+=56});y+=20}
+  else if(it.t=="foot"){need(150);y+=20;x.strokeStyle="#f8c8dc";x.lineWidth=4;x.beginPath();x.moveTo(MX,y);x.lineTo(PW-MX,y);x.stroke();y+=50;F(36,1);x.fillStyle="#333";x.textAlign="center";x.fillText(it.s,PW/2,y);y+=60}
+ });return pages}
+function pdfBlob(pages){const enc=new TextEncoder(),parts=[],offs=[];let len=0;
+ const push=b=>{const u=typeof b=="string"?enc.encode(b):b;parts.push(u);len+=u.length},N=pages.length;
+ push("%PDF-1.4\n");offs[1]=len;push("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
+ offs[2]=len;push("2 0 obj\n<< /Type /Pages /Count "+N+" /Kids ["+pages.map((_,i)=>(3+3*i)+" 0 R").join(" ")+"] >>\nendobj\n");
+ pages.forEach((c,i)=>{const b=atob(c.toDataURL("image/jpeg",.85).split(",")[1]),u=new Uint8Array(b.length);for(let k=0;k<b.length;k++)u[k]=b.charCodeAt(k);
+  const pg=3+3*i,ct=pg+1,im=pg+2,cs="q 595.28 0 0 841.89 0 0 cm /Im0 Do Q";
+  offs[pg]=len;push(pg+" 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 "+im+" 0 R >> >> /Contents "+ct+" 0 R >>\nendobj\n");
+  offs[ct]=len;push(ct+" 0 obj\n<< /Length "+cs.length+" >>\nstream\n"+cs+"\nendstream\nendobj\n");
+  offs[im]=len;push(im+" 0 obj\n<< /Type /XObject /Subtype /Image /Width "+c.width+" /Height "+c.height+" /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+u.length+" >>\nstream\n");push(u);push("\nendstream\nendobj\n")});
+ const M=3+3*N,xr=len;push("xref\n0 "+M+"\n0000000000 65535 f \n");for(let i=1;i<M;i++)push(String(offs[i]).padStart(10,"0")+" 00000 n \n");
+ push("trailer\n<< /Size "+M+" /Root 1 0 R >>\nstartxref\n"+xr+"\n%%EOF");return new Blob(parts,{type:"application/pdf"})}
+async function sharePdf(){const f=new File([pdfBlob(drawDoc(prtDoc))],prtName+".pdf",{type:"application/pdf"});
+ try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:prtName});return}}catch(e){if(e&&e.name=="AbortError")return}
+ const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;a.click();alert("الجهاز ده مش بيدعم المشاركة المباشرة، الملف اتحمّل، ابعته من التحميلات")}
 function copyPrt(){(navigator.clipboard?navigator.clipboard.writeText(prtText):Promise.reject()).then(()=>alert("اتنسخ، الصقه في واتساب")).catch(()=>alert("النسخ مش متاح هنا، استخدم الطباعة / PDF"))}
 function menuPdf(){const g={};prices.forEach(p=>{const c=p.category||"أصناف أخرى";(g[c]=g[c]||[]).push(p)});
  const ks=Object.keys(g).sort((a,b)=>(a=="أصناف أخرى")-(b=="أصناف أخرى")),ct=cfg.contact||"01070675060";
  const pr=p=>money(p.price)+(p.unit=="kg"?" ج / كجم":" ج / قطعة");
  let h=`<img class="lg" src="logo.png"><h1>منيو سويتي لاند</h1>`,t="🍬 منيو سويتي لاند\n";
  ks.forEach(k=>{h+=`<div class="sec"><h2>${esc(k)}</h2>${g[k].map(p=>`<div class="mi"><span>${esc(p.name)}</span><b>${pr(p)}</b></div>`).join("")}</div>`;t+="\n"+k+"\n"+g[k].map(p=>"- "+p.name+": "+pr(p)).join("\n")+"\n"});
- h+=`<div class="ft">للطلب والتواصل: <b>${esc(ct)}</b></div>`;t+="\nللطلب والتواصل: "+ct;showPrt(h,t)}
+ h+=`<div class="ft">للطلب والتواصل: <b>${esc(ct)}</b></div>`;t+="\nللطلب والتواصل: "+ct;
+ const doc=[{t:"logo"},{t:"title",s:"منيو سويتي لاند"}];ks.forEach(k=>{doc.push({t:"h2",s:k});g[k].forEach(p=>doc.push({t:"row",r:p.name,l:pr(p)}))});doc.push({t:"foot",s:"للطلب والتواصل: "+ct});
+ showPrt(h,t,doc,"منيو-سويتي-لاند")}
 function stmt(i){const n=debtList()[i].n,rows=debts.filter(d=>d.customer==n).sort((a,b)=>a.id-b.id);let bal=0,td=0,tc=0;
  const body=rows.map(d=>{const a=d.amount;if(d.kind=="add"){bal+=a;td+=a}else{bal-=a;tc+=a}return {d,bal}});
  const ct=cfg.contact||"01070675060";
  const h=`<img class="lg" src="logo.png"><h1>كشف حساب</h1><p style="text-align:center"><b>${esc(n)}</b><br>${today()}</p><table><tr><th>التاريخ</th><th>البيان</th><th>مديونية</th><th>سداد</th><th>الرصيد</th></tr>${body.map(({d,bal})=>`<tr><td>${esc(d.entry_date)}</td><td>${esc(d.note||(d.kind=="add"?"مديونية":"سداد"))}</td><td>${d.kind=="add"?money(d.amount):""}</td><td>${d.kind=="sub"?money(d.amount):""}</td><td>${money(bal)}</td></tr>`).join("")}<tr><th colspan="2">الإجمالي</th><th>${money(td)}</th><th>${money(tc)}</th><th>${money(bal)}</th></tr></table><div class="ft">المتبقي على العميل: <b>${money(bal)} جنيه</b><br>${esc(ct)}</div>`;
  const t="كشف حساب: "+n+"\n"+body.map(({d,bal})=>d.entry_date+" | "+(d.note||(d.kind=="add"?"مديونية":"سداد"))+" | "+(d.kind=="add"?"+":"-")+money(d.amount)+" | الرصيد "+money(bal)).join("\n")+"\nالمتبقي: "+money(bal)+" جنيه";
- showPrt(h,t)}
+ const doc=[{t:"logo"},{t:"title",s:"كشف حساب"},{t:"sub",s:n},{t:"sub",s:today()},{t:"table",head:{cells:["التاريخ","البيان","مديونية","سداد","الرصيد"]},rows:[...body.map(({d,bal})=>({cells:[d.entry_date,d.note||(d.kind=="add"?"مديونية":"سداد"),d.kind=="add"?money(d.amount):"",d.kind=="sub"?money(d.amount):"",money(bal)]})),{tot:1,cells:["الإجمالي","",money(td),money(tc),money(bal)]}]},{t:"foot",s:"المتبقي على العميل: "+money(bal)+" جنيه"},{t:"sub",s:ct}];
+ showPrt(h,t,doc,"كشف-حساب-"+n)}
 
 // ---- الأسعار ----
 function renderPrices(){$("cats").innerHTML=[...new Set(prices.map(p=>p.category).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join("");$("plist").innerHTML=prices.map((p,i)=>`<div class="pr"><input value="${esc(p.name)}" onchange="prices[${i}].name=this.value;dirty.add(${p.id})"><input class="cat" list="cats" placeholder="القسم (مثال: النواعم)" value="${esc(p.category)}" onchange="prices[${i}].category=this.value.trim();dirty.add(${p.id})"><input type="number" inputmode="decimal" value="${p.price}" onchange="prices[${i}].price=+this.value;dirty.add(${p.id})"><select style="flex:1;padding:14px 4px" onchange="prices[${i}].unit=this.value;dirty.add(${p.id})"><option value="kg" ${p.unit=="kg"?"selected":""}>كيلو</option><option value="pc" ${p.unit=="pc"?"selected":""}>قطعة</option></select><button class="x" onclick="delPrice(${i})">✕</button></div>`).join("")}
