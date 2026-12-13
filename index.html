@@ -210,7 +210,7 @@ let ofilt="open";
 const OF=[["open","مفتوحة",o=>!(o.done&&o.deliv&&o.coll)],["closed","مكتملة",o=>o.done&&o.deliv&&o.coll]];
 function renderOrders(){const f=ofilt;
  $("chips").innerHTML=OF.map(([k,l,fn])=>`<button class="chip ${k==f?"on":""}" onclick="ofilt='${k}';renderOrders()">${l} (${orders.filter(fn).length})</button>`).join("");
- const t=orders.filter(OF.find(x=>x[0]==f)[2]).sort((a,b)=>b.id-a.id);
+ const t=orders.filter(OF.find(x=>x[0]==f)[2]).sort((a,b)=>a.id-b.id);
  $("daytotal").textContent=`عدد الطلبات: ${t.length} — ${money(t.reduce((s,o)=>s+o.total,0))} جنيه`;
  $("orders").innerHTML=t.map(o=>{
   return `<div class="card"><div class="line"><b>${esc(o.customer)}</b><span class="muted">${esc(o.date)} ${esc(o.time)} ${pend(o.id)?"⏳":"✓"}</span></div>${o.seller?`<div class="muted">البائع: ${esc(o.seller)}</div>`:""}${(o.lines||[]).map(l=>`<div class="muted">${esc(l.name)}: ${l.qty} ${uq(l.unit)} × ${l.price} = ${money(lineTotal(l))}</div>`).join("")}<div class="total">${money(o.total)} جنيه</div><div class="sts">${STS.map(([k,l])=>`<button class="st ${o[k]?"on":""}" onclick="setSt(${o.id},'${k}')">${l}${o[k]?`<small>${esc(String(o[k]).slice(5))}</small>`:""}</button>`).join("")}</div><div class="row" style="margin-top:8px"><button class="btn sm" onclick="editOrder(${o.id})">✏️ تعديل</button><button class="btn sm grey" onclick="delOrder(${o.id})">🗑 حذف</button></div></div>`}).join("")||'<div class="card muted">مفيش طلبات</div>'}
