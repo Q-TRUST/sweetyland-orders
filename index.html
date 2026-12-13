@@ -197,7 +197,7 @@ function rerender(){const v=i=>!$("s"+i).classList.contains("hide");
 
 // ---- طلب جديد ----
 function fillItems(){const c=(prices[$("item").value]||{}).id;
- $("item").innerHTML=prices.map((p,i)=>`<option value="${i}">${esc(p.name)} — ${p.price} ${upl(p.unit)}</option>`).join("");
+ $("item").innerHTML=prices.map((p,i)=>+p.price>0?`<option value="${i}">${esc(p.name)} — ${p.price} ${upl(p.unit)}</option>`:"").join("");
  const k=prices.findIndex(p=>p.id==c);if(k>=0)$("item").value=k;unitHint()}
 function unitHint(){const p=prices[$("item").value];if(!p)return;$("qlab").textContent=p.unit=="kg"?"الوزن بالكيلو (مثال 0.5)":"العدد ("+uq(p.unit)+")"}
 function addLine(){const p=prices[$("item").value],q=parseFloat($("qty").value);
@@ -299,7 +299,7 @@ async function sharePdf(){const f=new File([pdfBlob(fitDoc(prtDoc))],prtName+".p
  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e&&e.name=="AbortError")return}
  const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;a.click();alert("الجهاز ده مش بيدعم المشاركة المباشرة، الملف اتحمّل، ابعته من التحميلات")}
 function copyPrt(){(navigator.clipboard?navigator.clipboard.writeText(prtText):Promise.reject()).then(()=>alert("اتنسخ، الصقه في واتساب")).catch(()=>alert("النسخ مش متاح هنا، استخدم مشاركة PDF"))}
-function menuPdf(){const g={};prices.forEach(p=>{const c=p.category||"أصناف أخرى";(g[c]=g[c]||[]).push(p)});
+function menuPdf(){const g={};prices.filter(p=>+p.price>0).forEach(p=>{const c=p.category||"أصناف أخرى";(g[c]=g[c]||[]).push(p)});
  const nz=x=>x.replace(/[\u064B-\u065F\u0640]/g,"").replace(/[أإآٱ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/\s+/g," ").trim();
  Object.values(g).forEach(a=>a.sort((u,v)=>nz(u.name).localeCompare(nz(v.name),"ar",{numeric:true})));
  const ks=Object.keys(g).sort((a,b)=>(a=="أصناف أخرى")-(b=="أصناف أخرى")),ct=cfg.contact||"01070675060";
@@ -324,11 +324,11 @@ const lineCost=l=>{if(l.manual)return +l.amount||0;const m=matById(l.mid);return
 const lineName=l=>l.manual?l.name:(matById(l.mid)?matById(l.mid).name:"خامة محذوفة");
 const lineSub=l=>l.manual?"بند يدوي = "+money(l.amount):`${l.qty} ${matById(l.mid)?qu(matById(l.mid)):""} = ${money(lineCost(l))}`;
 const recTotal=r=>(r.lines||[]).reduce((s,l)=>s+lineCost(l),0),recCost=r=>recTotal(r)/(r.yield>0?r.yield:1);
-const prodOf=r=>prices.find(p=>p.id==r.product_id),su=r=>{const p=prodOf(r);return p?p.unit:(r.sale_unit||"kg")},kgU=r=>su(r)=="kg",unitCost=r=>recCost(r)*(kgU(r)?1000:1),salePr=r=>(+r.sale_price>0?+r.sale_price:((prodOf(r)||{}).price||0)),rName=r=>{const p=prodOf(r);return p?p.name:r.name};
+const prodOf=r=>prices.find(p=>p.id==r.product_id),su=r=>{const p=prodOf(r);return p?p.unit:(r.sale_unit||"kg")},kgU=r=>su(r)=="kg",unitCost=r=>recCost(r)*(kgU(r)?1000:1),salePr=r=>r._sp!==undefined?(+r._sp||0):((prodOf(r)?+prodOf(r).price:+r.sale_price)||0),rName=r=>{const p=prodOf(r);return p?p.name:r.name};
 const yl=r=>kgU(r)?"جرام":(UL[su(r)]||su(r)),ul=r=>kgU(r)?"كيلو":(UL[su(r)]||su(r));
 const f3=n=>(Math.round(n*1000)/1000).toFixed(3),f2=n=>(Math.round(n*100)/100).toFixed(2);
-const linkedRec=pid=>recs.find(r=>r.product_id==pid&&+r.sale_price>0);
-function applyRecPrices(){let ch=0;prices.forEach(p=>{const r=linkedRec(p.id);if(r&&+p.price!=+r.sale_price){p.price=+r.sale_price;ch=1}});if(ch)st("sl_prod",prices);return ch}
+const linkedRec=pid=>recs.find(r=>r.product_id==pid);
+function applyRecPrices(){return 0}
 const recSum=r=>{const t=recTotal(r),c=unitCost(r),sp=salePr(r),pf=sp-c;return `<div class="rsum"><div><small>التكلفة الكلية</small><b>${money(t)} ج</b></div><div><small>تكلفة ال${ul(r)}</small><b>${money(c)} ج</b></div><div><small>سعر بيع ال${ul(r)}</small><b>${sp?money(sp)+" ج":"—"}</b></div><div class="${pf<0?"neg":""}"><small>الربح ونسبته</small><b>${sp?money(pf)+" ج ("+(c?Math.round(pf/c*100):0)+"%)":"—"}</b></div></div>`};
 const lineRow=(l,i,ed)=>{const m=l.manual?null:matById(l.mid);const nm=esc(lineName(l));
  if(ed)return `<tr><td>${nm}</td><td>${l.manual?"بند يدوي":`<input type="number" inputmode="decimal" value="${l.qty}" onchange="rc.lines[${i}].qty=+this.value;rcTot()"> ${m?qu(m):""}`}</td><td>${l.manual?"—":f3(m?upr(m):0)}</td><td>${l.manual?`<input type="number" inputmode="decimal" value="${l.amount}" onchange="rc.lines[${i}].amount=+this.value;rcTot()">`:money(lineCost(l))}</td><td><button class="x" onclick="rc.lines.splice(${i},1);renderRc()">✕</button></td></tr>`;
@@ -343,19 +343,19 @@ function addMat(){const n=$("mn").value.trim(),pr=parseFloat($("mp").value);if(!
 function delMat(id){if(!confirm("حذف الخامة؟ الوصفات اللي بتستخدمها هتحسبها صفر"))return;mats=mats.filter(m=>m.id!=id);st("sl_mats",mats);enq({a:"matdel",id});renderMats()}
 function renderRecs(){const q=nzn(($("recq")||{}).value||"");const L=recs.filter(r=>!q||nzn(rName(r)).includes(q)).sort((a,b)=>nzn(rName(a)).localeCompare(nzn(rName(b)),"ar"));
  $("reclist").innerHTML=(L.length?'<div class="rl rlh"><span>الصنف</span><span>الكمية المنتجة</span><span>التكلفة</span><span>سعر البيع</span><span>الربح</span></div>':"")+L.map(r=>{const c=unitCost(r),sp=salePr(r),pf=sp-c;
- return `<div class="rl card" onclick="openRec(${r.id})"><span><b>${esc(rName(r))}</b>${prodOf(r)?"":'<div class="muted">غير مرتبطة بالأسعار</div>'}</span><span>${r.yield} ${yl(r)}</span><span>${money(c)} ج<div class="muted">لل${ul(r)}</div></span><span>${sp?money(sp)+" ج":"—"}</span><span class="${pf<0?"ng":""}">${sp?(c?Math.round(pf/c*100):0)+"%":"—"}</span></div>`}).join("")||'<div class="card muted">مفيش وصفات</div>'}
+ return `<div class="rl card" onclick="openRec(${r.id})"><span><b>${esc(rName(r))}</b>${prodOf(r)?"":'<div class="muted">غير مرتبطة بالأسعار</div>'}</span><span>${r.yield} ${yl(r)}</span><span>${money(c)} ج<div class="muted">لل${ul(r)}</div></span><span>${sp?money(sp)+" ج":'<b style="color:#c0392b">بدون سعر</b>'}</span><span class="${pf<0?"ng":""}">${sp?(c?Math.round(pf/c*100):0)+"%":"—"}</span></div>`}).join("")||'<div class="card muted">مفيش وصفات</div>'}
 let rcAddOpen=false;
 function goRec(id){tab(8);openRec(id)}
 function closeRec(){rc=null;$("rced").classList.add("hide");$("recl").classList.remove("hide");renderRecs();scrollTo(0,0)}
 function openRec(id){const r=id&&recs.find(x=>x.id==id);rc=r?JSON.parse(JSON.stringify(r)):{id:Date.now(),name:"",product_id:null,yield:1,sale_unit:"kg",sale_price:0,lines:[]};rcAddOpen=false;renderRc();$("recl").classList.add("hide");$("rced").classList.remove("hide");scrollTo(0,0)}
-function rcProd(v){rc.product_id=v?+v:null;const p=prodOf(rc);if(p){rc.name=p.name;rc.sale_unit=p.unit;rc.sale_price=p.price}renderRc()}
-function rcToPrices(){if(!rc.name.trim()){alert("اكتب اسم الوصفة الأول");return}const p={id:Date.now(),name:rc.name.trim(),price:+rc.sale_price||0,unit:rc.sale_unit||"kg",category:""};prices.push(p);st("sl_prod",prices);enq({a:"prod",id:p.id,p:{name:p.name,price:p.price,unit:p.unit,category:"",sort:prices.length-1}});rc.product_id=p.id;fillItems();renderRc()}
-function renderRc(){const p=prodOf(rc),lk=!!p,ex=recs.some(x=>x.id==rc.id);$("rced").innerHTML=`<div class="rhd"><button class="btn sm grey" onclick="closeRec()">‹ رجوع للقائمة</button><h2>${esc((lk?p.name:rc.name)||"وصفة جديدة")}</h2></div><div class="frm c3"><div class="f"><label>الصنف في الأسعار (بيحدد الاسم والوحدة وسعر البيع)</label><select onchange="rcProd(this.value)"><option value="">— غير مرتبطة —</option>${prices.slice().sort((a,b)=>nzn(a.name).localeCompare(nzn(b.name),"ar")).map(x=>`<option value="${x.id}" ${x.id==rc.product_id?"selected":""}>${esc(x.name)}</option>`).join("")}</select></div>
-<div class="f"><label>اسم الوصفة</label><input value="${esc(lk?p.name:rc.name)}" ${lk?"readonly":""} oninput="rc.name=this.value"></div>
-<div class="f ry2"><label>⭐ الكمية المنتجة (${yl(rc)})</label><input type="number" inputmode="decimal" value="${rc.yield}" oninput="rc.yield=+this.value;rcTot()"></div></div>
-<div class="frm c3"><div class="f"><label>وحدة البيع</label><select ${lk?"disabled":""} onchange="rc.sale_unit=this.value;renderRc()">${[...new Set(["kg","pc","cup",...prices.map(x=>x.unit)])].map(k=>`<option value="${esc(k)}" ${k==su(rc)?"selected":""}>${esc(UL[k]||k)}</option>`).join("")}</select></div>
-<div class="f"><label>سعر بيع ال${ul(rc)}</label><input type="number" inputmode="decimal" value="${salePr(rc)}" oninput="rc.sale_price=+this.value;rcTot()">${lk?'<div class="muted">🔗 ده سعر الصنف في الأسعار والمنيو والطلبات الجديدة</div>':""}</div>
-${lk?"<div></div>":'<button class="btn mint" onclick="rcToPrices()">＋ أضفها كصنف في الأسعار</button>'}</div>
+function rcPick(v){v=(v||"").trim();if(!v){return}let p=prices.find(x=>nzn(x.name)==nzn(v));
+ if(!p){if(!confirm("«"+v+"» مش موجود في الأسعار والمنيو. تضيفه كصنف جديد (بدون سعر لحد ما تحدده)؟")){renderRc();return}
+  p={id:Date.now(),name:v,price:0,unit:"kg",category:""};prices.push(p);st("sl_prod",prices);enq({a:"prod",id:p.id,p:{name:p.name,price:0,unit:"kg",category:"",sort:prices.length-1}});fillItems()}
+ if(recs.some(x=>x.product_id==p.id&&x.id!=rc.id)){alert("الصنف ده ليه وصفة بالفعل");renderRc();return}
+ rc.product_id=p.id;rc.name=p.name;rc.sale_unit=p.unit;delete rc._sp;renderRc()}
+function renderRc(){const p=prodOf(rc),lk=!!p,ex=recs.some(x=>x.id==rc.id);$("rced").innerHTML=`<div class="rhd"><button class="btn sm grey" onclick="closeRec()">‹ رجوع للقائمة</button><h2>${esc((lk?p.name:rc.name)||"وصفة جديدة")}</h2></div><div class="frm c3"><div class="f"><label>الصنف (من الأسعار والمنيو)</label><input id="rprod" list="rpl" placeholder="اكتب أو اختر الصنف…" value="${esc(lk?p.name:"")}" onchange="rcPick(this.value)"><datalist id="rpl">${prices.map(x=>`<option value="${esc(x.name)}">`).join("")}</datalist>${!lk&&rc.name?`<div class="muted">الاسم القديم: ${esc(rc.name)} — اختر الصنف المناسب من القايمة</div>`:""}</div>
+<div class="f ry2"><label>⭐ الكمية المنتجة (${yl(rc)})</label><input type="number" inputmode="decimal" value="${rc.yield}" oninput="rc.yield=+this.value;rcTot()"></div>
+<div class="f"><label>سعر بيع ال${ul(rc)}</label><input type="number" inputmode="decimal" value="${salePr(rc)||""}" placeholder="بدون سعر" oninput="rc._sp=+this.value||0;rcTot()"><div class="muted">نفس سعر الصنف في الأسعار والمنيو (تعدّله من هنا أو من هناك)</div></div></div>
 <div class="line"><b>بنود الوصفة</b></div>${lineTable(rc,true)}
 ${rcAddOpen?`<div class="card" style="margin:10px 0;background:#fdf6fa"><div class="line"><b>إضافة بند للوصفة</b><button class="x" onclick="rcAddOpen=false;renderRc()">✕</button></div><div class="frm c3 add"><select id="rm">${mats.map(m=>`<option value="${m.id}">${esc(m.name)} — ${f2(m.price)} ج/${m.unit=="kg"?"كجم":uq(m.unit)}</option>`).join("")}</select> <input id="rq" type="number" inputmode="decimal" placeholder="الكمية (جرام / عدد)"><button class="btn mint" onclick="rcAdd()">＋ أضف خامة</button></div> <div class="frm c3 add"><input id="mname" placeholder="بند يدوي (مثال: تزيين)"><input id="mamt" type="number" inputmode="decimal" placeholder="المبلغ بالجنيه"><button class="btn mint" onclick="rcManual()">＋ بند يدوي</button></div> </div>`:`<button class="btn mint" style="margin-top:10px" onclick="rcAddOpen=true;renderRc()">＋ إضافة خامة أو بند</button>`}
 <div id="rctot">${recSum(rc)}</div>
@@ -363,11 +363,13 @@ ${rcAddOpen?`<div class="card" style="margin:10px 0;background:#fdf6fa"><div cla
 function rcTot(){$("rctot").innerHTML=recSum(rc);const t=$("rced").querySelectorAll("tfoot td");if(t[1])t[1].textContent=money(recTotal(rc))}
 function rcManual(){const n=$("mname").value.trim(),a=parseFloat($("mamt").value);if(!n||!(a>=0)){alert("اكتب اسم البند والمبلغ");return}rc.lines.push({manual:true,name:n,amount:a});rcAddOpen=false;renderRc()}
 function rcAdd(){const q=parseFloat($("rq").value),m=$("rm").value;if(!m||!(q>0)){alert("اختار خامة واكتب الكمية");return}rc.lines.push({mid:+m,qty:q});rcAddOpen=false;renderRc()}
-function rcSave(){if(!rc.name.trim()||!rc.lines.length||!(rc.yield>0)){alert("اكتب الاسم وأضف خامة، وعدد الوحدات أكبر من صفر");return}
- const pp=prodOf(rc);const r={...rc,name:(pp?pp.name:rc.name).trim(),sale_unit:su(rc),sale_price:salePr(rc)};recs=recs.some(x=>x.id==r.id)?recs.map(x=>x.id==r.id?r:x):[...recs,r];st("sl_recs",recs);if(pp&&r.sale_price>0&&+pp.price!=+r.sale_price){pp.price=+r.sale_price;st("sl_prod",prices);enq({a:"prod",id:pp.id,p:{name:pp.name,price:pp.price,unit:pp.unit,category:pp.category||"",sort:prices.indexOf(pp)}});fillItems()}enq({a:"rec",id:r.id,p:{name:r.name,product_id:r.product_id,yield:r.yield,lines:r.lines,sale_unit:r.sale_unit||"kg",sale_price:+r.sale_price||0}});closeRec()}
+function rcSave(){const pp=prodOf(rc);if(!pp){alert("اختر الصنف الأول");return}if(!rc.lines.length||!(rc.yield>0)){alert("أضف خامة، وحدد الكمية المنتجة أكبر من صفر");return}
+ const sp=salePr(rc),r={...rc,name:pp.name,sale_unit:pp.unit,sale_price:sp};delete r._sp;recs=recs.some(x=>x.id==r.id)?recs.map(x=>x.id==r.id?r:x):[...recs,r];st("sl_recs",recs);
+ if(+pp.price!=sp){pp.price=sp;st("sl_prod",prices);enq({a:"prod",id:pp.id,p:{name:pp.name,price:pp.price,unit:pp.unit,category:pp.category||"",sort:prices.indexOf(pp)}});fillItems()}
+ enq({a:"rec",id:r.id,p:{name:r.name,product_id:r.product_id,yield:r.yield,lines:r.lines,sale_unit:r.sale_unit||"kg",sale_price:+r.sale_price||0}});closeRec()}
 function delRec(id){if(!confirm("حذف الوصفة؟"))return;recs=recs.filter(r=>r.id!=id);st("sl_recs",recs);enq({a:"recdel",id});closeRec()}
 // ---- الأسعار ----
-function renderPrices(){$("cats").innerHTML=[...new Set(prices.map(p=>p.category).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join("");$("plist").innerHTML='<div class="ph"><span>الصنف</span><span>القسم</span><span>السعر</span><span>الوحدة</span><span></span></div>'+prices.map((p,i)=>`<div class="pr"><input value="${esc(p.name)}" onchange="prices[${i}].name=this.value;dirty.add(${p.id})"><input class="cat" list="cats" placeholder="القسم (مثال: النواعم)" value="${esc(p.category)}" onchange="prices[${i}].category=this.value.trim();dirty.add(${p.id})">${linkedRec(p.id)?`<input type="number" value="${p.price}" readonly style="background:#f3eaf0" title="السعر من الوصفة">`:`<input type="number" inputmode="decimal" value="${p.price}" onchange="prices[${i}].price=+this.value;dirty.add(${p.id})">`}<select style="flex:1;padding:14px 4px" onchange="setUnit(${i},this.value)">${unitOpts(p.unit)}</select><button class="x" onclick="delPrice(${i})">✕</button>${linkedRec(p.id)?`<span class="muted lk">🔗 السعر من وصفة «${esc(linkedRec(p.id).name)}» — عدّله من الوصفات</span> <button class="btn sm" style="margin:0" onclick="goRec(${linkedRec(p.id).id})">📋 فتح الوصفة</button>`:""}</div>`).join("")}
+function renderPrices(){$("cats").innerHTML=[...new Set(prices.map(p=>p.category).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join("");$("plist").innerHTML='<div class="ph"><span>الصنف</span><span>القسم</span><span>السعر</span><span>الوحدة</span><span></span></div>'+prices.map((p,i)=>`<div class="pr"><input value="${esc(p.name)}" onchange="prices[${i}].name=this.value;dirty.add(${p.id})"><input class="cat" list="cats" placeholder="القسم (مثال: النواعم)" value="${esc(p.category)}" onchange="prices[${i}].category=this.value.trim();dirty.add(${p.id})"><input type="number" inputmode="decimal" value="${p.price||""}" placeholder="بدون سعر" onchange="prices[${i}].price=+this.value;dirty.add(${p.id});renderPrices()"><select style="flex:1;padding:14px 4px" onchange="setUnit(${i},this.value)">${unitOpts(p.unit)}</select><button class="x" onclick="delPrice(${i})">✕</button>${(!+p.price||linkedRec(p.id))?`<span class="muted lk">${!+p.price?'<b style="color:#c0392b">⚠️ بدون سعر</b> — مش هيظهر في المنيو ولا في الطلبات لحد ما تحدد سعره ':""}${linkedRec(p.id)?`<button class="btn sm" style="margin:0" onclick="goRec(${linkedRec(p.id).id})">📋 فتح الوصفة</button>`:""}</span>`:""}</div>`).join("")}
 function unitOpts(u){const all=[...new Set(["kg","pc","cup",...prices.map(x=>x.unit)])];return all.map(k=>`<option value="${esc(k)}" ${k==u?"selected":""}>${esc(UL[k]||k)}</option>`).join("")+'<option value="__new">＋ وحدة جديدة…</option>'}
 function setUnit(i,v){if(v=="__new"){v=(prompt("اسم الوحدة الجديدة (مثال: علبة)")||"").trim();if(!v){renderPrices();return}}prices[i].unit=v;dirty.add(prices[i].id);renderPrices()}
 function addPrice(){const p={id:Date.now(),name:"صنف جديد",price:0,unit:"kg",category:""};prices.push(p);dirty.add(p.id);renderPrices()}
@@ -414,14 +416,14 @@ async function sync(manual){const say=m=>{$("syncstat").textContent=m;$("syncsta
    if(!(typing&&!$("s7").classList.contains("hide"))){mats=mm.map(r=>({id:r.id,name:r.name,unit:r.unit,price:+r.price}));st("sl_mats",mats)}
    if(!rc){recs=rr.map(r=>({...r,yield:+r.yield,sale_price:+r.sale_price||0,sale_unit:r.sale_unit||"kg",lines:r.lines||[]}));st("sl_recs",recs)}
    
-   if($("s3").classList.contains("hide")&&p.length){prices=p.map(r=>({id:r.id,name:r.name,price:+r.price,unit:r.unit,category:r.category||""}));st("sl_prod",prices)}
+   if($("s3").classList.contains("hide")&&p.length&&!dirty.size){prices=p.map(r=>({id:r.id,name:r.name,price:+r.price,unit:r.unit,category:r.category||""}));st("sl_prod",prices)}
    applyRecPrices()}
   say("✓ متحدّث "+hm())}
  catch(e){say("⏳ مفيش نت أو فيه مشكلة، "+ld("sl_q",[]).length+" تعديل مستني الإرسال")}
  busy=0;rerender()}
 $("seller").value=cfg.seller||"";$("contact").value=cfg.contact||"01070675060";
 addEventListener("online",()=>sync());setInterval(()=>{if(!document.hidden)sync()},30000);
-const APP_V="v2026.12.13-r10";$("ver").textContent=APP_V;
+const APP_V="v2026.12.13-r11";$("ver").textContent=APP_V;
 async function chkVer(m){try{const t=await fetch(location.pathname+"?_="+Date.now(),{cache:"no-store"}).then(r=>r.text());const v=(t.match(/APP_V="([^"]+)"/)||[])[1];if(v&&v!=APP_V){$("updbar").classList.remove("hide");if(m)location.reload()}else if(m)alert("أنت على آخر نسخة: "+APP_V)}catch(e){}}
 setTimeout(chkVer,3000);setInterval(()=>{if(!document.hidden)chkVer()},120000);
 applyRecPrices();buildNav();fillItems();renderLines();setDT();sync();
