@@ -82,6 +82,7 @@ section.hide{display:none!important}
 .rsum{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.rsum>div{background:var(--mint);border-radius:12px;padding:10px;text-align:center}.rsum small{display:block;font-size:12px;color:#6d5a64}.rsum b{font-size:18px}.rsum .neg{background:#ffd9d9}
 .ry2 input{background:#fff4d6;font-weight:bold}
 @media(min-width:900px){.rsum{grid-template-columns:repeat(4,1fr)}#reclist{display:block!important;max-width:900px;margin-inline:auto}#reclist .card{margin:8px 0}.rt input{width:90px}}
+.pr .lk{flex:1 1 100%;grid-column:1/-1;font-size:12px}
 </style>
 </head>
 <body>
@@ -318,9 +319,11 @@ const lineCost=l=>{if(l.manual)return +l.amount||0;const m=matById(l.mid);return
 const lineName=l=>l.manual?l.name:(matById(l.mid)?matById(l.mid).name:"خامة محذوفة");
 const lineSub=l=>l.manual?"بند يدوي = "+money(l.amount):`${l.qty} ${matById(l.mid)?qu(matById(l.mid)):""} = ${money(lineCost(l))}`;
 const recTotal=r=>(r.lines||[]).reduce((s,l)=>s+lineCost(l),0),recCost=r=>recTotal(r)/(r.yield>0?r.yield:1);
-const prodOf=r=>prices.find(p=>p.id==r.product_id),su=r=>{const p=prodOf(r);return p?p.unit:(r.sale_unit||"kg")},kgU=r=>su(r)=="kg",unitCost=r=>recCost(r)*(kgU(r)?1000:1),salePr=r=>{const p=prodOf(r);return p?+p.price:(+r.sale_price||0)},rName=r=>{const p=prodOf(r);return p?p.name:r.name};
+const prodOf=r=>prices.find(p=>p.id==r.product_id),su=r=>{const p=prodOf(r);return p?p.unit:(r.sale_unit||"kg")},kgU=r=>su(r)=="kg",unitCost=r=>recCost(r)*(kgU(r)?1000:1),salePr=r=>(+r.sale_price>0?+r.sale_price:((prodOf(r)||{}).price||0)),rName=r=>{const p=prodOf(r);return p?p.name:r.name};
 const yl=r=>kgU(r)?"جرام":(UL[su(r)]||su(r)),ul=r=>kgU(r)?"كيلو":(UL[su(r)]||su(r));
 const f3=n=>(Math.round(n*1000)/1000).toFixed(3),f2=n=>(Math.round(n*100)/100).toFixed(2);
+const linkedRec=pid=>recs.find(r=>r.product_id==pid&&+r.sale_price>0);
+function applyRecPrices(){let ch=0;prices.forEach(p=>{const r=linkedRec(p.id);if(r&&+p.price!=+r.sale_price){p.price=+r.sale_price;ch=1}});if(ch)st("sl_prod",prices);return ch}
 const recSum=r=>{const t=recTotal(r),c=unitCost(r),sp=salePr(r),pf=sp-c;return `<div class="rsum"><div><small>التكلفة الكلية</small><b>${money(t)} ج</b></div><div><small>تكلفة ال${ul(r)}</small><b>${money(c)} ج</b></div><div><small>سعر بيع ال${ul(r)}</small><b>${sp?money(sp)+" ج":"—"}</b></div><div class="${pf<0?"neg":""}"><small>الربح ونسبته</small><b>${sp?money(pf)+" ج ("+(c?Math.round(pf/c*100):0)+"%)":"—"}</b></div></div>`};
 const lineRow=(l,i,ed)=>{const m=l.manual?null:matById(l.mid);const nm=esc(lineName(l));
  if(ed)return `<tr><td>${nm}</td><td>${l.manual?"بند يدوي":`<input type="number" inputmode="decimal" value="${l.qty}" onchange="rc.lines[${i}].qty=+this.value;rcTot()"> ${m?qu(m):""}`}</td><td>${l.manual?"—":f3(m?upr(m):0)}</td><td>${l.manual?`<input type="number" inputmode="decimal" value="${l.amount}" onchange="rc.lines[${i}].amount=+this.value;rcTot()">`:money(lineCost(l))}</td><td><button class="x" onclick="rc.lines.splice(${i},1);renderRc()">✕</button></td></tr>`;
@@ -346,7 +349,7 @@ function renderRc(){const p=prodOf(rc),lk=!!p;$("rced").innerHTML=`<div class="f
 <div class="f"><label>اسم الوصفة</label><input value="${esc(rc.name)}" ${lk?"readonly":""} oninput="rc.name=this.value"></div>
 <div class="f ry2"><label>⭐ الكمية المنتجة (${yl(rc)})</label><input type="number" inputmode="decimal" value="${rc.yield}" oninput="rc.yield=+this.value;rcTot()"></div></div>
 <div class="frm c3"><div class="f"><label>وحدة البيع</label><select ${lk?"disabled":""} onchange="rc.sale_unit=this.value;renderRc()">${[...new Set(["kg","pc","cup",...prices.map(x=>x.unit)])].map(k=>`<option value="${esc(k)}" ${k==su(rc)?"selected":""}>${esc(UL[k]||k)}</option>`).join("")}</select></div>
-<div class="f"><label>سعر بيع ال${ul(rc)}</label><input type="number" inputmode="decimal" value="${salePr(rc)}" ${lk?"disabled":""} oninput="rc.sale_price=+this.value;rcTot()"></div>
+<div class="f"><label>سعر بيع ال${ul(rc)}</label><input type="number" inputmode="decimal" value="${salePr(rc)}" oninput="rc.sale_price=+this.value;rcTot()">${lk?'<div class="muted">🔗 ده سعر الصنف في الأسعار والمنيو والطلبات الجديدة</div>':""}</div>
 ${lk?"<div></div>":'<button class="btn mint" onclick="rcToPrices()">＋ أضفها كصنف في الأسعار</button>'}</div>
 <div class="line"><b>بنود الوصفة</b></div>${lineTable(rc,true)}
 <div class="frm c3 add"><select id="rm">${mats.map(m=>`<option value="${m.id}">${esc(m.name)} — ${f2(m.price)} ج/${m.unit=="kg"?"كجم":uq(m.unit)}</option>`).join("")}</select>
@@ -358,10 +361,10 @@ function rcTot(){$("rctot").innerHTML=recSum(rc);const t=$("rced").querySelector
 function rcManual(){const n=$("mname").value.trim(),a=parseFloat($("mamt").value);if(!n||!(a>=0)){alert("اكتب اسم البند والمبلغ");return}rc.lines.push({manual:true,name:n,amount:a});renderRc()}
 function rcAdd(){const q=parseFloat($("rq").value),m=$("rm").value;if(!m||!(q>0)){alert("اختار خامة واكتب الكمية");return}rc.lines.push({mid:+m,qty:q});renderRc()}
 function rcSave(){if(!rc.name.trim()||!rc.lines.length||!(rc.yield>0)){alert("اكتب الاسم وأضف خامة، وعدد الوحدات أكبر من صفر");return}
- const pp=prodOf(rc);const r={...rc,name:(pp?pp.name:rc.name).trim(),sale_unit:su(rc),sale_price:salePr(rc)};recs=recs.some(x=>x.id==r.id)?recs.map(x=>x.id==r.id?r:x):[...recs,r];recOpen=r.id;st("sl_recs",recs);enq({a:"rec",id:r.id,p:{name:r.name,product_id:r.product_id,yield:r.yield,lines:r.lines,sale_unit:r.sale_unit||"kg",sale_price:+r.sale_price||0}});rc=null;$("rced").classList.add("hide");renderRecs()}
+ const pp=prodOf(rc);const r={...rc,name:(pp?pp.name:rc.name).trim(),sale_unit:su(rc),sale_price:salePr(rc)};recs=recs.some(x=>x.id==r.id)?recs.map(x=>x.id==r.id?r:x):[...recs,r];recOpen=r.id;st("sl_recs",recs);if(pp&&r.sale_price>0&&+pp.price!=+r.sale_price){pp.price=+r.sale_price;st("sl_prod",prices);enq({a:"prod",id:pp.id,p:{name:pp.name,price:pp.price,unit:pp.unit,category:pp.category||"",sort:prices.indexOf(pp)}});fillItems()}enq({a:"rec",id:r.id,p:{name:r.name,product_id:r.product_id,yield:r.yield,lines:r.lines,sale_unit:r.sale_unit||"kg",sale_price:+r.sale_price||0}});rc=null;$("rced").classList.add("hide");renderRecs()}
 function delRec(id){if(!confirm("حذف الوصفة؟"))return;recs=recs.filter(r=>r.id!=id);st("sl_recs",recs);enq({a:"recdel",id});renderRecs()}
 // ---- الأسعار ----
-function renderPrices(){$("cats").innerHTML=[...new Set(prices.map(p=>p.category).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join("");$("plist").innerHTML='<div class="ph"><span>الصنف</span><span>القسم</span><span>السعر</span><span>الوحدة</span><span></span></div>'+prices.map((p,i)=>`<div class="pr"><input value="${esc(p.name)}" onchange="prices[${i}].name=this.value;dirty.add(${p.id})"><input class="cat" list="cats" placeholder="القسم (مثال: النواعم)" value="${esc(p.category)}" onchange="prices[${i}].category=this.value.trim();dirty.add(${p.id})"><input type="number" inputmode="decimal" value="${p.price}" onchange="prices[${i}].price=+this.value;dirty.add(${p.id})"><select style="flex:1;padding:14px 4px" onchange="setUnit(${i},this.value)">${unitOpts(p.unit)}</select><button class="x" onclick="delPrice(${i})">✕</button></div>`).join("")}
+function renderPrices(){$("cats").innerHTML=[...new Set(prices.map(p=>p.category).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join("");$("plist").innerHTML='<div class="ph"><span>الصنف</span><span>القسم</span><span>السعر</span><span>الوحدة</span><span></span></div>'+prices.map((p,i)=>`<div class="pr"><input value="${esc(p.name)}" onchange="prices[${i}].name=this.value;dirty.add(${p.id})"><input class="cat" list="cats" placeholder="القسم (مثال: النواعم)" value="${esc(p.category)}" onchange="prices[${i}].category=this.value.trim();dirty.add(${p.id})">${linkedRec(p.id)?`<input type="number" value="${p.price}" readonly style="background:#f3eaf0" title="السعر من الوصفة">`:`<input type="number" inputmode="decimal" value="${p.price}" onchange="prices[${i}].price=+this.value;dirty.add(${p.id})">`}<select style="flex:1;padding:14px 4px" onchange="setUnit(${i},this.value)">${unitOpts(p.unit)}</select><button class="x" onclick="delPrice(${i})">✕</button>${linkedRec(p.id)?`<span class="muted lk">🔗 السعر من وصفة «${esc(linkedRec(p.id).name)}» — عدّله من الوصفات</span>`:""}</div>`).join("")}
 function unitOpts(u){const all=[...new Set(["kg","pc","cup",...prices.map(x=>x.unit)])];return all.map(k=>`<option value="${esc(k)}" ${k==u?"selected":""}>${esc(UL[k]||k)}</option>`).join("")+'<option value="__new">＋ وحدة جديدة…</option>'}
 function setUnit(i,v){if(v=="__new"){v=(prompt("اسم الوحدة الجديدة (مثال: علبة)")||"").trim();if(!v){renderPrices();return}}prices[i].unit=v;dirty.add(prices[i].id);renderPrices()}
 function addPrice(){const p={id:Date.now(),name:"صنف جديد",price:0,unit:"kg",category:""};prices.push(p);dirty.add(p.id);renderPrices()}
@@ -408,13 +411,14 @@ async function sync(manual){const say=m=>{$("syncstat").textContent=m;$("syncsta
    if(!(typing&&!$("s7").classList.contains("hide"))){mats=mm.map(r=>({id:r.id,name:r.name,unit:r.unit,price:+r.price}));st("sl_mats",mats)}
    if(!rc){recs=rr.map(r=>({...r,yield:+r.yield,sale_price:+r.sale_price||0,sale_unit:r.sale_unit||"kg",lines:r.lines||[]}));st("sl_recs",recs)}
    
-   if($("s3").classList.contains("hide")&&p.length){prices=p.map(r=>({id:r.id,name:r.name,price:+r.price,unit:r.unit,category:r.category||""}));st("sl_prod",prices)}}
+   if($("s3").classList.contains("hide")&&p.length){prices=p.map(r=>({id:r.id,name:r.name,price:+r.price,unit:r.unit,category:r.category||""}));st("sl_prod",prices)}
+   applyRecPrices()}
   say("✓ متحدّث "+hm())}
  catch(e){say("⏳ مفيش نت أو فيه مشكلة، "+ld("sl_q",[]).length+" تعديل مستني الإرسال")}
  busy=0;rerender()}
 $("seller").value=cfg.seller||"";$("contact").value=cfg.contact||"01070675060";
 addEventListener("online",()=>sync());setInterval(()=>{if(!document.hidden)sync()},30000);
-buildNav();fillItems();renderLines();setDT();sync();
+applyRecPrices();buildNav();fillItems();renderLines();setDT();sync();
 </script>
 </body>
 </html>
