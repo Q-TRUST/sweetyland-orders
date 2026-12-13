@@ -508,7 +508,7 @@ async function sync(manual){const say=m=>{$("syncstat").textContent=m;$("syncsta
  busy=0;rerender()}
 $("seller").value=cfg.seller||"";$("contact").value=cfg.contact||"01070675060";
 addEventListener("online",()=>sync());setInterval(()=>{if(!document.hidden)sync()},30000);
-const APP_V="v2026.12.13-r21";$("ver").textContent=APP_V;
+const APP_V="v2026.12.13-r22";$("ver").textContent=APP_V;
 let newV="";
 function doUpd(){const t=ld("sl_upd",{});if(newV&&t.v===newV&&Date.now()-t.t<180000){$("updmsg").textContent="⏳ النسخة الجديدة لسه بتتنشر على الاستضافة. استنى دقيقتين وجرّب تاني (مفيش ريلود تاني دلوقتي)";return}
  st("sl_upd",{v:newV,t:Date.now()});location.replace(location.pathname+"?v="+Date.now())}
