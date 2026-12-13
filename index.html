@@ -234,6 +234,8 @@ async function sharePdf(){const f=new File([pdfBlob(fitDoc(prtDoc))],prtName+".p
  const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;a.click();alert("الجهاز ده مش بيدعم المشاركة المباشرة، الملف اتحمّل، ابعته من التحميلات")}
 function copyPrt(){(navigator.clipboard?navigator.clipboard.writeText(prtText):Promise.reject()).then(()=>alert("اتنسخ، الصقه في واتساب")).catch(()=>alert("النسخ مش متاح هنا، استخدم الطباعة / PDF"))}
 function menuPdf(){const g={};prices.forEach(p=>{const c=p.category||"أصناف أخرى";(g[c]=g[c]||[]).push(p)});
+ const nz=x=>x.replace(/[\u064B-\u065F\u0640]/g,"").replace(/[أإآٱ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/\s+/g," ").trim();
+ Object.values(g).forEach(a=>a.sort((u,v)=>nz(u.name).localeCompare(nz(v.name),"ar",{numeric:true})));
  const ks=Object.keys(g).sort((a,b)=>(a=="أصناف أخرى")-(b=="أصناف أخرى")),ct=cfg.contact||"01070675060";
  const pr=p=>money(p.price)+(p.unit=="kg"?" ج / كجم":" ج / قطعة");
  let h=`<img class="lg" src="logo.png"><h1>منيو سويتي لاند</h1>`,t="🍬 منيو سويتي لاند\n";
