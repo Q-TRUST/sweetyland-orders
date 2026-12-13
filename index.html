@@ -45,6 +45,29 @@ label{display:block;margin:8px 0 4px;font-size:15px}
 .g{flex:1;position:relative}.g>button{width:100%}
 .dd{position:absolute;top:100%;right:0;min-width:150px;margin-top:4px;background:#fff;border-radius:12px;box-shadow:0 4px 14px #0003;z-index:20;padding:4px}.dd.l{right:auto;left:0}
 .dd button{width:100%;margin:2px 0;font-size:15px;padding:12px;text-align:right;border:0;border-radius:10px;background:#fff;color:var(--ink)}.dd button.on{background:var(--pink);font-weight:bold}
+.ph{display:none}section.hide{display:none!important}
+@media(min-width:900px){
+ body{font-size:14px}
+ header,nav,section{max-width:1100px;margin-inline:auto}
+ header{font-size:18px;padding:8px}.hi{width:40px;height:40px}
+ nav{gap:8px;padding:8px 10px;justify-content:flex-start}
+ .g{flex:none}.g>button{width:auto;min-width:150px;padding:9px 16px;font-size:14px}
+ .dd{min-width:210px}.dd.l{right:0;left:auto}.dd button{font-size:14px;padding:9px 12px}
+ .card{padding:12px 14px;margin:8px 10px;border-radius:14px}
+ input,select,textarea{padding:7px 10px;font-size:14px;border-radius:8px}
+ label{font-size:13px;margin:6px 0 3px}
+ .btn{padding:9px 18px;font-size:14px;margin-top:8px;border-radius:10px;width:auto;min-width:140px}
+ .btn.sm{padding:6px 12px;font-size:13px;min-width:0}
+ .total{font-size:16px;padding:8px;margin-top:8px}.muted{font-size:12px}.line{padding:6px 0}
+ .st{padding:7px 4px;font-size:12px}.x{padding:6px 10px;font-size:14px}.sum b{font-size:16px}
+ .chk{font-size:14px}.chk input{width:18px;height:18px}
+ .pr{display:grid;grid-template-columns:2.4fr 1.6fr 1fr 1fr 40px;gap:8px;margin:4px 0}.pr .cat{font-size:14px;padding:7px 10px}
+ .pr.m{grid-template-columns:3fr 1fr 1fr 40px}
+ .ph{display:grid;grid-template-columns:2.4fr 1.6fr 1fr 1fr 40px;gap:8px;font-size:12px;color:#8a7480;border-bottom:1px solid var(--line);padding-bottom:4px}.ph.m{grid-template-columns:3fr 1fr 1fr 40px}
+ .pr select{padding:7px 4px!important}
+ #orders,#cashlist,#debts,#debtlist,#buys,#reclist{display:grid;grid-template-columns:1fr 1fr;align-items:start}
+ #s1{display:grid;grid-template-columns:1fr 1fr;align-items:start}#s1 .card:nth-child(3){grid-column:2;grid-row:1/3}
+}
 </style>
 </head>
 <body>
@@ -141,10 +164,10 @@ const nowStr=()=>today()+" "+hm();
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const lineTotal=l=>l.price*l.qty;
 
-const G=[["المبيعات",[[1,"طلب جديد"],[2,"الطلبات"]]],["المالية",[[4,"الخزنة"],[5,"المديونيات"],[6,"المشتريات"]]],["الأسعار والمنيو",[[3,"الأسعار والمنيو"]]],["حساب التكاليف",[[7,"الخامات"],[8,"الوصفات"]]]];
+const G=[["الأوردرات",[[1,"طلب جديد"],[2,"الطلبات"],[4,"الخزنة"],[5,"المديونيات"],[6,"المشتريات"],[3,"الأسعار والمنيو"]]],["حساب التكاليف",[[7,"الخامات"],[8,"الوصفات"]]]];
 let curTab=1;
 function buildNav(){$("nav").innerHTML=G.map((g,gi)=>{const on=g[1].some(t=>t[0]==curTab);
- return `<div class="g"><button class="${on?"on":""}" onclick="${g[1].length==1?`tab(${g[1][0][0]})`:`toggleDD(${gi},event)`}">${g[0]}${g[1].length>1?" ▾":""}</button>${g[1].length>1?`<div class="dd ${gi>1?"l":""} hide" id="dd${gi}">${g[1].map(t=>`<button class="${t[0]==curTab?"on":""}" onclick="tab(${t[0]})">${t[1]}</button>`).join("")}</div>`:""}</div>`}).join("")}
+ return `<div class="g"><button class="${on?"on":""}" onclick="${g[1].length==1?`tab(${g[1][0][0]})`:`toggleDD(${gi},event)`}">${g[0]}${g[1].length>1?" ▾":""}</button>${g[1].length>1?`<div class="dd ${gi>0?"l":""} hide" id="dd${gi}">${g[1].map(t=>`<button class="${t[0]==curTab?"on":""}" onclick="tab(${t[0]})">${t[1]}</button>`).join("")}</div>`:""}</div>`}).join("")}
 function toggleDD(i,e){e.stopPropagation();const d=$("dd"+i),h=d.classList.contains("hide");closeDD();if(h)d.classList.remove("hide")}
 function closeDD(){document.querySelectorAll(".dd").forEach(d=>d.classList.add("hide"))}
 document.addEventListener("click",e=>{if(!e.target.closest(".g"))closeDD()});
@@ -276,7 +299,7 @@ const lineCost=l=>{const m=matById(l.mid);return m?l.qty*m.price:0};
 const recCost=r=>(r.lines||[]).reduce((s,l)=>s+lineCost(l),0)/(r.yield>0?r.yield:1);
 const mUnitOpts=u=>[...new Set(["kg","pc","cnt",...mats.map(m=>m.unit)])].map(k=>`<option value="${esc(k)}" ${k==u?"selected":""}>${esc(UL[k]||k)}</option>`).join("");
 function saveMat(m){st("sl_mats",mats);enq({a:"mat",id:m.id,p:{name:m.name,unit:m.unit,price:m.price}})}
-function renderMats(){$("matlist").innerHTML=mats.slice().sort((a,b)=>nzn(a.name).localeCompare(nzn(b.name),"ar")).map(m=>`<div class="pr"><input value="${esc(m.name)}" onchange="setMat(${m.id},'name',this.value)"><input type="number" inputmode="decimal" value="${m.price}" onchange="setMat(${m.id},'price',+this.value)"><select style="flex:1;padding:14px 4px" onchange="setMat(${m.id},'unit',this.value)">${mUnitOpts(m.unit)}</select><button class="x" onclick="delMat(${m.id})">✕</button></div>`).join("")||'<span class="muted">لسه مفيش خامات</span>'}
+function renderMats(){$("matlist").innerHTML='<div class="ph m"><span>الخامة</span><span>السعر</span><span>الوحدة</span><span></span></div>'+mats.slice().sort((a,b)=>nzn(a.name).localeCompare(nzn(b.name),"ar")).map(m=>`<div class="pr m"><input value="${esc(m.name)}" onchange="setMat(${m.id},'name',this.value)"><input type="number" inputmode="decimal" value="${m.price}" onchange="setMat(${m.id},'price',+this.value)"><select style="flex:1;padding:14px 4px" onchange="setMat(${m.id},'unit',this.value)">${mUnitOpts(m.unit)}</select><button class="x" onclick="delMat(${m.id})">✕</button></div>`).join("")||'<span class="muted">لسه مفيش خامات</span>'}
 function setMat(id,k,v){const m=matById(id);m[k]=v;saveMat(m)}
 function addMat(){const n=$("mn").value.trim(),pr=parseFloat($("mp").value);if(!n||!(pr>=0)){alert("اكتب اسم الخامة وسعرها");return}
  const m={id:Date.now(),name:n,unit:$("mu").value,price:pr};mats.push(m);saveMat(m);$("mn").value="";$("mp").value="";renderMats()}
@@ -306,7 +329,7 @@ function importRecs(){const g={},miss=new Set();rows($("recimp").value).forEach(
  st("sl_recs",recs);$("recimp").value="";renderRecs();alert("تم استيراد "+n+" وصفة"+(miss.size?"\nخامات مش موجودة: "+[...miss].join("، "):""))}
 
 // ---- الأسعار ----
-function renderPrices(){$("cats").innerHTML=[...new Set(prices.map(p=>p.category).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join("");$("plist").innerHTML=prices.map((p,i)=>`<div class="pr"><input value="${esc(p.name)}" onchange="prices[${i}].name=this.value;dirty.add(${p.id})"><input class="cat" list="cats" placeholder="القسم (مثال: النواعم)" value="${esc(p.category)}" onchange="prices[${i}].category=this.value.trim();dirty.add(${p.id})"><input type="number" inputmode="decimal" value="${p.price}" onchange="prices[${i}].price=+this.value;dirty.add(${p.id})"><select style="flex:1;padding:14px 4px" onchange="setUnit(${i},this.value)">${unitOpts(p.unit)}</select><button class="x" onclick="delPrice(${i})">✕</button></div>`).join("")}
+function renderPrices(){$("cats").innerHTML=[...new Set(prices.map(p=>p.category).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join("");$("plist").innerHTML='<div class="ph"><span>الصنف</span><span>القسم</span><span>السعر</span><span>الوحدة</span><span></span></div>'+prices.map((p,i)=>`<div class="pr"><input value="${esc(p.name)}" onchange="prices[${i}].name=this.value;dirty.add(${p.id})"><input class="cat" list="cats" placeholder="القسم (مثال: النواعم)" value="${esc(p.category)}" onchange="prices[${i}].category=this.value.trim();dirty.add(${p.id})"><input type="number" inputmode="decimal" value="${p.price}" onchange="prices[${i}].price=+this.value;dirty.add(${p.id})"><select style="flex:1;padding:14px 4px" onchange="setUnit(${i},this.value)">${unitOpts(p.unit)}</select><button class="x" onclick="delPrice(${i})">✕</button></div>`).join("")}
 function unitOpts(u){const all=[...new Set(["kg","pc","cup",...prices.map(x=>x.unit)])];return all.map(k=>`<option value="${esc(k)}" ${k==u?"selected":""}>${esc(UL[k]||k)}</option>`).join("")+'<option value="__new">＋ وحدة جديدة…</option>'}
 function setUnit(i,v){if(v=="__new"){v=(prompt("اسم الوحدة الجديدة (مثال: علبة)")||"").trim();if(!v){renderPrices();return}}prices[i].unit=v;dirty.add(prices[i].id);renderPrices()}
 function addPrice(){const p={id:Date.now(),name:"صنف جديد",price:0,unit:"kg",category:""};prices.push(p);dirty.add(p.id);renderPrices()}
