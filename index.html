@@ -122,7 +122,7 @@ const $=id=>document.getElementById(id);
 const ld=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
 const st=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
 let cfg=ld("sl_cfg",{}),prices=ld("sl_prod",DEF),orders=ld("sl_orders",[]),pays=ld("sl_pay",[]),debts=ld("sl_debts",[]),buys=ld("sl_buys",[]),cur=[],editId=null,dirty=new Set(),busy=0;
-const UN={kg:"كجم",pc:"قطعة",cup:"كوب"},UL={kg:"كيلو",pc:"قطعة",cup:"كوب"},uq=u=>UN[u]||u,upl=u=>"ج/"+uq(u);
+const UN={kg:"كجم",pc:"قطعة",cup:"كب"},UL={kg:"كيلو",pc:"قطعة",cup:"كب"},uq=u=>UN[u]||u,upl=u=>"ج/"+uq(u);
 const money=n=>(Math.round(n*100)/100).toLocaleString("en");
 const today=()=>new Date().toLocaleDateString("sv-SE");
 const hm=()=>new Date().toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
