@@ -134,14 +134,12 @@ section.hide{display:none!important}
 <div class="f"><label>الوحدة</label><select id="mu"><option value="kg">كيلو</option><option value="pc">قطعة</option><option value="cnt">عدد</option></select></div><div class="f"><label>سعر الوحدة (ج)</label><input id="mp" type="number" inputmode="decimal" placeholder="0"></div>
 <button class="btn" onclick="addMat()">＋ أضف خامة</button></div></div>
 <div class="card"><div class="muted">اسم الخامة، سعر الوحدة، الوحدة. تغيير السعر بيتحدّث في تكلفة كل الوصفات.</div><div id="matlist"></div></div>
-<div class="card"><label>استيراد من Excel</label><div class="muted">انسخ الأعمدة من Excel والصقها هنا: الاسم ⇥ الوحدة ⇥ السعر (صف لكل خامة)</div><textarea id="matimp" rows="4" style="width:100%;margin-top:6px;border:2px solid var(--line);border-radius:12px;padding:8px"></textarea><button class="btn mint" onclick="importMats()">⬆ استيراد الخامات</button></div>
 </section>
 
 <section id="s8" class="hide">
 <div class="card"><button class="btn" onclick="openRec()">＋ وصفة جديدة</button></div>
 <div class="card hide" id="rced"></div>
 <div id="reclist"></div>
-<div class="card"><label>استيراد وصفات من Excel</label><div class="muted">الصق أعمدة: المنتج ⇥ الخامة ⇥ الكمية (صف لكل خامة في الوصفة). الخامة لازم تكون مضافة قبل كده.</div><textarea id="recimp" rows="4" style="width:100%;margin-top:6px;border:2px solid var(--line);border-radius:12px;padding:8px"></textarea><button class="btn mint" onclick="importRecs()">⬆ استيراد الوصفات</button></div>
 </section>
 
 <section id="s3" class="hide">
@@ -318,11 +316,6 @@ function setMat(id,k,v){const m=matById(id);m[k]=v;saveMat(m)}
 function addMat(){const n=$("mn").value.trim(),pr=parseFloat($("mp").value);if(!n||!(pr>=0)){alert("اكتب اسم الخامة وسعرها");return}
  const m={id:Date.now(),name:n,unit:$("mu").value,price:pr};mats.push(m);saveMat(m);$("mn").value="";$("mp").value="";renderMats()}
 function delMat(id){if(!confirm("حذف الخامة؟ الوصفات اللي بتستخدمها هتحسبها صفر"))return;mats=mats.filter(m=>m.id!=id);st("sl_mats",mats);enq({a:"matdel",id});renderMats()}
-const rows=t=>t.split(/\r?\n/).map(l=>l.split(l.includes("\t")?"\t":",").map(x=>x.trim())).filter(r=>r.length>1&&r[0]);
-function importMats(){let n=0;rows($("matimp").value).forEach(r=>{const pr=parseFloat(String(r[2]).replace(/,/g,""));if(!(pr>=0))return;
- const u=/كيلو|كجم|kg/i.test(r[1])?"kg":/قطع|pc|piece/i.test(r[1])?"pc":/عدد|cnt|count/i.test(r[1])?"cnt":(r[1]||"kg");
- let m=mats.find(x=>nzn(x.name)==nzn(r[0]));if(m){m.price=pr;m.unit=u}else{m={id:Date.now()+n,name:r[0],unit:u,price:pr};mats.push(m)}saveMat(m);n++});
- $("matimp").value="";renderMats();alert("تم استيراد "+n+" خامة")}
 function renderRecs(){$("reclist").innerHTML=recs.slice().sort((a,b)=>nzn(a.name).localeCompare(nzn(b.name),"ar")).map(r=>{const c=recCost(r),pd=prices.find(p=>p.id==r.product_id);
  return `<div class="card"><div class="line"><b>${esc(r.name)}</b><b>${money(c)} ج / وحدة</b></div>${(r.lines||[]).map(l=>{const m=matById(l.mid);return `<div class="muted">${m?esc(m.name):"خامة محذوفة"}: ${l.qty} ${m?uq(m.unit):""} = ${money(lineCost(l))}</div>`}).join("")}<div class="muted">الوصفة بتنتج ${r.yield} وحدة</div>${pd?`<div class="total">سعر البيع ${money(pd.price)} — الربح ${money(pd.price-c)} (${c?Math.round((pd.price-c)/pd.price*100):0}%)</div>`:""}<div class="row" style="margin-top:8px"><button class="btn sm" onclick="openRec(${r.id})">✏️ تعديل</button><button class="btn sm grey" onclick="delRec(${r.id})">🗑 حذف</button></div></div>`}).join("")||'<div class="card muted">لسه مفيش وصفات</div>'}
 function openRec(id){const r=id&&recs.find(x=>x.id==id);rc=r?JSON.parse(JSON.stringify(r)):{id:Date.now(),name:"",product_id:null,yield:1,lines:[]};renderRc();$("rced").classList.remove("hide")}
@@ -338,10 +331,6 @@ function rcAdd(){const q=parseFloat($("rq").value),m=$("rm").value;if(!m||!(q>0)
 function rcSave(){if(!rc.name.trim()||!rc.lines.length||!(rc.yield>0)){alert("اكتب الاسم وأضف خامة، وعدد الوحدات أكبر من صفر");return}
  const r={...rc,name:rc.name.trim()};recs=recs.some(x=>x.id==r.id)?recs.map(x=>x.id==r.id?r:x):[...recs,r];st("sl_recs",recs);enq({a:"rec",id:r.id,p:{name:r.name,product_id:r.product_id,yield:r.yield,lines:r.lines}});rc=null;$("rced").classList.add("hide");renderRecs()}
 function delRec(id){if(!confirm("حذف الوصفة؟"))return;recs=recs.filter(r=>r.id!=id);st("sl_recs",recs);enq({a:"recdel",id});renderRecs()}
-function importRecs(){const g={},miss=new Set();rows($("recimp").value).forEach(r=>{const q=parseFloat(r[2]),m=mats.find(x=>nzn(x.name)==nzn(r[1]));if(!(q>0))return;if(!m){miss.add(r[1]);return}(g[r[0]]=g[r[0]]||[]).push({mid:m.id,qty:q})});
- let n=0;Object.entries(g).forEach(([name,lines])=>{let r=recs.find(x=>nzn(x.name)==nzn(name));r=r?{...r,lines}:{id:Date.now()+n,name,product_id:null,yield:1,lines};recs=recs.some(x=>x.id==r.id)?recs.map(x=>x.id==r.id?r:x):[...recs,r];enq({a:"rec",id:r.id,p:{name:r.name,product_id:r.product_id,yield:r.yield,lines:r.lines}});n++});
- st("sl_recs",recs);$("recimp").value="";renderRecs();alert("تم استيراد "+n+" وصفة"+(miss.size?"\nخامات مش موجودة: "+[...miss].join("، "):""))}
-
 // ---- الأسعار ----
 function renderPrices(){$("cats").innerHTML=[...new Set(prices.map(p=>p.category).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join("");$("plist").innerHTML='<div class="ph"><span>الصنف</span><span>القسم</span><span>السعر</span><span>الوحدة</span><span></span></div>'+prices.map((p,i)=>`<div class="pr"><input value="${esc(p.name)}" onchange="prices[${i}].name=this.value;dirty.add(${p.id})"><input class="cat" list="cats" placeholder="القسم (مثال: النواعم)" value="${esc(p.category)}" onchange="prices[${i}].category=this.value.trim();dirty.add(${p.id})"><input type="number" inputmode="decimal" value="${p.price}" onchange="prices[${i}].price=+this.value;dirty.add(${p.id})"><select style="flex:1;padding:14px 4px" onchange="setUnit(${i},this.value)">${unitOpts(p.unit)}</select><button class="x" onclick="delPrice(${i})">✕</button></div>`).join("")}
 function unitOpts(u){const all=[...new Set(["kg","pc","cup",...prices.map(x=>x.unit)])];return all.map(k=>`<option value="${esc(k)}" ${k==u?"selected":""}>${esc(UL[k]||k)}</option>`).join("")+'<option value="__new">＋ وحدة جديدة…</option>'}
