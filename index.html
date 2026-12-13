@@ -87,6 +87,7 @@ section.hide{display:none!important}
 .rl{display:grid;grid-template-columns:2fr 1.3fr 1.1fr 1fr .8fr;gap:8px;align-items:center;text-align:center;cursor:pointer;font-size:14px}.rl>span:first-child{text-align:right}.rl.card{padding:12px 14px}.rl .ng{color:#c0392b;font-weight:bold}
 .rlh{cursor:default;font-size:12px;color:#8a7480;margin:6px 12px 0}.rhd{display:flex;align-items:center;gap:12px;margin-bottom:10px}.rhd h2{margin:0;font-size:20px}.rhd .btn{margin:0}
 @media(max-width:600px){.rl{grid-template-columns:1.6fr 1fr 1fr;font-size:13px}.rl>span:nth-child(2),.rlh span:nth-child(2){display:none}}
+.nn{width:78px;padding:6px;text-align:center}.warn{border-color:#e74c3c!important;background:#fff0f0}.bzt{min-width:640px}.bzr{grid-template-columns:2fr .8fr 1.2fr 1.2fr}.chip{cursor:default}
 </style>
 </head>
 <body>
@@ -154,6 +155,14 @@ section.hide{display:none!important}
 <div class="card hide" id="rced"></div>
 </section>
 
+<section id="s9" class="hide">
+<div id="bzl"><div class="card"><div class="row"><button class="btn" onclick="bzNew()">＋ بازار جديد</button></div>
+<div class="card hide" id="bznew" style="margin:10px 0 0;background:#fdf6fa"><div class="frm c3"><div class="f"><label>اسم البازار</label><input id="bzn" placeholder="مثال: بازار نادي حلوان"></div><div class="f"><label>التاريخ</label><input id="bzdt" type="date"></div><div class="f"><label>المدة</label><select id="bzdy"><option value="1">يوم واحد</option><option value="2">يومين</option></select></div></div>
+<div class="row" style="margin-top:10px"><button class="btn" onclick="bzCreate()">إنشاء البازار</button><button class="btn grey" onclick="$('bznew').classList.add('hide')">إلغاء</button></div></div></div>
+<div id="bzlist"></div></div>
+<div id="bzd" class="hide"></div>
+</section>
+
 <section id="s3" class="hide">
 <div class="card"><div class="frm c3"><div class="f"><label>اسم البائع / الفرع</label><input id="seller" placeholder="مثال: فرع 1"></div>
 <div class="f"><label>بيانات التواصل في المنيو</label><input id="contact" placeholder="رقم الهاتف / العنوان"></div>
@@ -174,7 +183,7 @@ const DEF=[["بسكوت شيكولاته",200,"kg"],["بسكوت فانيليا"
 const $=id=>document.getElementById(id);
 const ld=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
 const st=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
-let cfg=ld("sl_cfg",{}),prices=ld("sl_prod",DEF),orders=ld("sl_orders",[]),pays=ld("sl_pay",[]),debts=ld("sl_debts",[]),buys=ld("sl_buys",[]),mats=ld("sl_mats",[]),recs=ld("sl_recs",[]),rc=null,cur=[],editId=null,dirty=new Set(),busy=0;
+let cfg=ld("sl_cfg",{}),prices=ld("sl_prod",DEF),orders=ld("sl_orders",[]),pays=ld("sl_pay",[]),debts=ld("sl_debts",[]),buys=ld("sl_buys",[]),mats=ld("sl_mats",[]),recs=ld("sl_recs",[]),bzs=ld("sl_bz",[]),bzId=null,rc=null,cur=[],editId=null,dirty=new Set(),busy=0;
 const UN={kg:"كجم",pc:"قطعة",cup:"كب",cnt:"عدد"},UL={kg:"كيلو",pc:"قطعة",cup:"كب",cnt:"عدد"},uq=u=>UN[u]||u,upl=u=>"ج/"+uq(u);
 const money=n=>(Math.round(n*100)/100).toLocaleString("en");
 const today=()=>new Date().toLocaleDateString("sv-SE");
@@ -183,17 +192,17 @@ const nowStr=()=>today()+" "+hm();
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const lineTotal=l=>l.price*l.qty;
 
-const G=[["الأوردرات",[[1,"طلب جديد"],[2,"الطلبات"],[4,"الخزنة"],[5,"المديونيات"],[6,"المشتريات"],[3,"الأسعار والمنيو"]]],["حساب التكاليف",[[7,"الخامات"],[8,"الوصفات"]]]];
+const G=[["الأوردرات",[[1,"طلب جديد"],[2,"الطلبات"],[4,"الخزنة"],[5,"المديونيات"],[6,"المشتريات"],[3,"الأسعار والمنيو"]]],["حساب التكاليف",[[7,"الخامات"],[8,"الوصفات"]]],["البازارات",[[9,"كل البازارات"],[10,"＋ بازار جديد"]]]];
 let curTab=1;
 function buildNav(){$("nav").innerHTML=G.map((g,gi)=>{const on=g[1].some(t=>t[0]==curTab);
  return `<div class="g"><button class="${on?"on":""}" onclick="${g[1].length==1?`tab(${g[1][0][0]})`:`toggleDD(${gi},event)`}">${g[0]}${g[1].length>1?" ▾":""}</button>${g[1].length>1?`<div class="dd ${gi>0?"l":""} hide" id="dd${gi}">${g[1].map(t=>`<button class="${t[0]==curTab?"on":""}" onclick="tab(${t[0]})">${t[1]}</button>`).join("")}</div>`:""}</div>`}).join("")}
 function toggleDD(i,e){e.stopPropagation();const d=$("dd"+i),h=d.classList.contains("hide");closeDD();if(h)d.classList.remove("hide")}
 function closeDD(){document.querySelectorAll(".dd").forEach(d=>d.classList.add("hide"))}
 document.addEventListener("click",e=>{if(!e.target.closest(".g"))closeDD()});
-function tab(n){curTab=n;[1,2,3,4,5,6,7,8].forEach(i=>$("s"+i).classList.toggle("hide",i!=n));buildNav();
- if(n==3)renderPrices();rerender()}
+function tab(n){let nb=0;if(n==10){n=9;nb=1}if(n==9)bzId=null;curTab=n;[1,2,3,4,5,6,7,8,9].forEach(i=>$("s"+i).classList.toggle("hide",i!=n));buildNav();
+ if(n==3)renderPrices();rerender();if(nb)bzNew()}
 function rerender(){const v=i=>!$("s"+i).classList.contains("hide");
- if(v(1))fillItems();if(v(2))renderOrders();if(v(4))renderCash();if(v(5))renderDebts();if(v(6))renderBuys();if(v(7))renderMats();if(v(8))renderRecs()}
+ if(v(1))fillItems();if(v(2))renderOrders();if(v(4))renderCash();if(v(5))renderDebts();if(v(6))renderBuys();if(v(7))renderMats();if(v(8))renderRecs();if(v(9))renderBz()}
 
 // ---- طلب جديد ----
 function fillItems(){const c=(prices[$("item").value]||{}).id;
@@ -368,6 +377,57 @@ function rcSave(){const pp=prodOf(rc);if(!pp){alert("اختر الصنف الأ�
  if(+pp.price!=sp){pp.price=sp;st("sl_prod",prices);enq({a:"prod",id:pp.id,p:{name:pp.name,price:pp.price,unit:pp.unit,category:pp.category||"",sort:prices.indexOf(pp)}});fillItems()}
  enq({a:"rec",id:r.id,p:{name:r.name,product_id:r.product_id,yield:r.yield,lines:r.lines,sale_unit:r.sale_unit||"kg",sale_price:+r.sale_price||0}});closeRec()}
 function delRec(id){if(!confirm("حذف الوصفة؟"))return;recs=recs.filter(r=>r.id!=id);st("sl_recs",recs);enq({a:"recdel",id});closeRec()}
+
+// ---- البازارات ----
+const bzById=id=>bzs.find(b=>b.id==id),bzOp=b=>b.status!="closed",bzRow=b=>({name:b.name,bz_date:b.bz_date,days:b.days,cur_day:b.cur_day||1,status:b.status,items:b.items,expenses:b.expenses,cash1:b.cash1===""||b.cash1==null?null:+b.cash1,cash2:b.cash2===""||b.cash2==null?null:+b.cash2});
+const bzSave=b=>{st("sl_bz",bzs);enq({a:"baz",id:b.id,p:bzRow(b)})};
+let bzT=0;const bzSaveD=b=>{st("sl_bz",bzs);let q=ld("sl_q",[]);q=q.filter(x=>!(x.a=="baz"&&x.id==b.id));q.push({a:"baz",id:b.id,p:bzRow(b)});st("sl_q",q);clearTimeout(bzT);bzT=setTimeout(()=>sync(),800)};
+const bzStat=b=>{let sales=0,cogs=0,e1=0,e2=0,lv=0;const rows=(b.items||[]).map(it=>{const p=+it.price||0,c=+it.cost||0,s1=+it.s1||0,s2=+it.s2||0,s=s1+s2,rem=(+it.taken||0)-s;e1+=s1*p;e2+=s2*p;sales+=s*p;cogs+=s*c;lv+=Math.max(rem,0)*c;return{s,rem,sa:s*p,co:s*c,pf:s*(p-c)}});
+ const exp=(b.expenses||[]).reduce((a,e)=>a+(+e.amount||0),0);return{rows,sales,cogs,exp,net:sales-cogs-exp,e1,e2,lv}};
+const bzDate=d=>d||"";
+function renderBz(){if(bzId&&bzById(bzId))return;bzId=null;$("bzd").classList.add("hide");$("bzl").classList.remove("hide");
+ const L=bzs.slice().sort((a,b)=>String(b.bz_date).localeCompare(String(a.bz_date))||b.id-a.id);
+ $("bzlist").innerHTML=L.map(b=>{const t=bzStat(b);return `<div class="rl card bzr" onclick="openBz(${b.id})"><span><b>${esc(b.name)}</b><div class="muted">${esc(bzDate(b.bz_date))} · ${b.days==2?"يومين":"يوم واحد"}</div></span><span class="chip ${bzOp(b)?"on":""}">${bzOp(b)?"مفتوح":"مقفول 🔒"}</span><span>مبيعات ${money(t.sales)} ج</span><span class="${t.net<0?"ng":""}"><b>صافي ${money(t.net)} ج</b></span></div>`}).join("")||'<div class="card muted">لسه مفيش بازارات. اضغط «＋ بازار جديد».</div>'}
+function bzNew(){bzId=null;renderBz();$("bznew").classList.remove("hide");$("bzdt").value=today();$("bzn").value="";$("bzn").focus()}
+function bzCreate(){const n=$("bzn").value.trim();if(!n){alert("اكتب اسم البازار");return}const b={id:Date.now(),name:n,bz_date:$("bzdt").value||today(),days:+$("bzdy").value,cur_day:1,status:"open",items:[],expenses:[],cash1:null,cash2:null};bzs.unshift(b);bzSave(b);$("bznew").classList.add("hide");openBz(b.id)}
+function openBz(id){bzId=id;$("bzl").classList.add("hide");$("bzd").classList.remove("hide");renderBzd();scrollTo(0,0)}
+function closeBzView(){bzId=null;renderBz();scrollTo(0,0)}
+function renderBzd(){const b=bzById(bzId);if(!b){closeBzView();return}const op=bzOp(b),d=op?"":"disabled",two=b.days==2,d2=(!op||b.cur_day<2)?"disabled":"";
+ const used=new Set(b.items.map(i=>i.pid));
+ $("bzd").innerHTML=`<div class="rhd"><button class="btn sm grey" onclick="closeBzView()">‹ رجوع للقائمة</button><h2>${esc(b.name)}</h2><span class="chip ${op?"on":""}">${op?"مفتوح":"مقفول 🔒"}</span></div>
+<div class="card"><div class="frm c3"><div class="f"><label>اسم البازار</label><input ${d} value="${esc(b.name)}" oninput="b_=bzById(bzId);b_.name=this.value;bzSaveD(b_)"></div><div class="f"><label>التاريخ</label><input type="date" ${d} value="${esc(b.bz_date)}" onchange="b_=bzById(bzId);b_.bz_date=this.value;bzSaveD(b_)"></div><div class="f"><label>المدة</label><select ${d} onchange="bzDays(this.value)"><option value="1" ${!two?"selected":""}>يوم واحد</option><option value="2" ${two?"selected":""}>يومين</option></select></div></div>
+${two&&op?`<div class="muted" style="margin-top:8px">اليوم الحالي: <b>${b.cur_day}</b> من 2 ${b.cur_day==1?'<button class="btn sm" style="margin:0 8px" onclick="bzNext()">إنهاء اليوم الأول والانتقال للثاني</button><span>(المتبقي بيترحّل تلقائي)</span>':""}</div>`:""}</div>
+<div class="card"><div class="line"><b>الأصناف اللي اتاخدت</b></div><div style="overflow-x:auto"><table class="rt bzt"><thead><tr><th>الصنف</th><th>سعر البيع</th><th>التكلفة</th><th>الكمية المأخودة</th><th>بيع ${two?"اليوم 1":"فعلي"}</th>${two?"<th>بيع اليوم 2</th>":""}<th>المتبقي</th><th>المبيعات</th><th>الربح</th>${op?"<th></th>":""}</tr></thead><tbody>${b.items.map((it,i)=>`<tr><td>${esc(it.name)}<div class="muted">${esc(UL[it.unit]||it.unit)}</div></td><td><input class="nn" type="number" inputmode="decimal" ${d} value="${it.price}" oninput="bzIt(${i},'price',this.value)"></td><td><input class="nn ${it.cost===""||it.cost==null?"warn":""}" type="number" inputmode="decimal" ${d} placeholder="؟" value="${it.cost==null?"":it.cost}" oninput="bzIt(${i},'cost',this.value)" title="التكلفة من الوصفة، أو اكتبها بإيدك"></td><td><input class="nn" type="number" inputmode="decimal" ${d} value="${it.taken||""}" oninput="bzIt(${i},'taken',this.value)"></td><td><input class="nn" type="number" inputmode="decimal" ${d} value="${it.s1||""}" oninput="bzIt(${i},'s1',this.value)"></td>${two?`<td><input class="nn" type="number" inputmode="decimal" ${d2} value="${it.s2||""}" oninput="bzIt(${i},'s2',this.value)"></td>`:""}<td id="bzrm${i}"></td><td id="bzsa${i}"></td><td id="bzpf${i}"></td>${op?`<td><button class="x" onclick="bzDelIt(${i})">✕</button></td>`:""}</tr>`).join("")||'<tr><td colspan="9" class="muted">لسه مفيش أصناف</td></tr>'}</tbody><tfoot><tr><td colspan="${two?6:5}">الإجمالي</td><td id="bzrmT"></td><td id="bzsaT"></td><td id="bzpfT"></td>${op?"<td></td>":""}</tr></tfoot></table></div>
+${b.items.some(i=>i.cost===""||i.cost==null)?'<div class="muted" style="color:#c0392b">⚠️ فيه أصناف تكلفتها غير معروفة (مفيش لها وصفة). اكتب تكلفة الكيلو أو القطعة بإيدك في الخانة الحمرا عشان الربح يطلع صح.</div>':""}
+${op?`<div class="frm c3 add" style="margin-top:10px"><input id="bzitem" list="bzpl" placeholder="اكتب أو اختر صنف من المنيو"><datalist id="bzpl">${prices.filter(p=>!used.has(p.id)).map(p=>`<option value="${esc(p.name)}">`).join("")}</datalist><input id="bzq" type="number" inputmode="decimal" placeholder="الكمية المأخودة"><button class="btn mint" onclick="bzAddIt()">＋ أضف صنف</button></div><button class="btn grey sm" style="margin-top:8px" onclick="bzAddAll()">＋ كل أصناف المنيو</button><div class="muted">السعر والتكلفة بيتسجّلوا هنا وقت الإضافة، وبعد كده تغيير المنيو أو الوصفات ما بيأثرش على البازار ده.</div>`:""}</div>
+<div class="card"><div class="line"><b>المصاريف</b></div>${(b.expenses||[]).map((e,i)=>`<div class="pr"><input ${d} value="${esc(e.name)}" oninput="bzEx(${i},'name',this.value)"><input type="number" inputmode="decimal" ${d} value="${e.amount}" oninput="bzEx(${i},'amount',this.value)">${op?`<button class="x" onclick="bzDelEx(${i})">✕</button>`:""}</div>`).join("")||'<div class="muted">لسه مفيش مصاريف</div>'}
+${op?`<div class="frm c3 add" style="margin-top:8px"><input id="bzexn" list="bzexl" placeholder="مصروف (إيجار، مواصلات، عمالة…)"><datalist id="bzexl"><option value="إيجار البوث"><option value="مواصلات"><option value="عمالة"><option value="تغليف وأدوات"><option value="أخرى"></datalist><input id="bzexa" type="number" inputmode="decimal" placeholder="المبلغ"><button class="btn mint" onclick="bzAddEx()">＋ مصروف</button></div>`:""}<div class="total" id="bzexT"></div></div>
+<div class="card"><div class="line"><b>الكاش اللي اتحصّل</b></div><div class="frm c3"><div class="f"><label>كاش ${two?"اليوم الأول":"اليوم"}</label><input type="number" inputmode="decimal" ${d} value="${b.cash1==null?"":b.cash1}" oninput="bzCash('cash1',this.value)"><div class="muted" id="bzc1"></div></div>${two?`<div class="f"><label>كاش اليوم التاني</label><input type="number" inputmode="decimal" ${d} value="${b.cash2==null?"":b.cash2}" oninput="bzCash('cash2',this.value)"><div class="muted" id="bzc2"></div></div>`:""}<div class="muted" id="bzc3"></div></div></div>
+<div class="card"><div class="line"><b>النتيجة</b></div><div id="bzsum"></div></div>
+<div class="row" style="margin:10px">${op?'<button class="btn" onclick="bzClose()">🔒 إغلاق البازار</button>':'<button class="btn grey" onclick="bzReopen()">🔓 إعادة فتح</button>'}<button class="btn grey" onclick="bzDel()">🗑 حذف البازار</button></div>`;bzPaint()}
+function bzPaint(){const b=bzById(bzId);if(!b)return;const t=bzStat(b),two=b.days==2,T=(id,v)=>{const e=$(id);if(e)e.textContent=v};
+ let rm=0,sa=0,pf=0;t.rows.forEach((r,i)=>{T("bzrm"+i,String(Math.round(r.rem*100)/100));if($("bzrm"+i))$("bzrm"+i).style.color=r.rem<0?"#c0392b":"";T("bzsa"+i,money(r.sa));T("bzpf"+i,money(r.pf));rm+=r.rem;sa+=r.sa;pf+=r.pf});
+ T("bzrmT",String(Math.round(rm*100)/100));T("bzsaT",money(sa));T("bzpfT",money(pf));T("bzexT","إجمالي المصاريف: "+money(t.exp)+" ج");
+ const df=(c,e)=>c==null||c===""?"":(+c-e==0?"مطابق ✓":(+c-e>0?"زيادة ":"عجز ")+money(Math.abs(+c-e))+" ج");
+ T("bzc1","المتوقع من المبيعات: "+money(t.e1)+" ج "+(b.cash1==null?"":"— "+df(b.cash1,t.e1)));if(two)T("bzc2","المتوقع من المبيعات: "+money(t.e2)+" ج "+(b.cash2==null?"":"— "+df(b.cash2,t.e2)));
+ const col=(+b.cash1||0)+(+b.cash2||0),has=b.cash1!=null||b.cash2!=null;T("bzc3",has?"إجمالي الكاش: "+money(col)+" ج — "+df(col,t.sales)+" (المتوقع "+money(t.sales)+" ج)":"");
+ const left=b.items.filter((it,i)=>t.rows[i].rem>0).length,carry=two&&bzOp(b)&&b.cur_day==1;
+ $("bzsum").innerHTML=`<div class="rsum"><div><small>إجمالي المبيعات</small><b>${money(t.sales)} ج</b></div><div><small>تكلفة المبيعات</small><b>${money(t.cogs)} ج</b></div><div><small>المصاريف</small><b>${money(t.exp)} ج</b></div><div class="${t.net<0?"neg":""}"><small>صافي الربح بعد المصاريف</small><b>${money(t.net)} ج</b></div></div><div class="muted" style="margin-top:8px">${left?`${carry?"المتبقي بيترحّل لليوم التاني":"المتبقي النهائي"}: ${left} صنف (قيمته بالتكلفة ${money(t.lv)} ج)`:"مفيش متبقي"}${bzOp(b)?" — الأرقام مبدئية لحد ما تقفل البازار":""}</div>`}
+function bzDays(v){const b=bzById(bzId);b.days=+v;if(+v==1)b.cur_day=1;bzSave(b);renderBzd()}
+function bzNext(){const b=bzById(bzId);if(!confirm("تنتقل لليوم التاني؟ المتبقي هيترحّل."))return;b.cur_day=2;bzSave(b);renderBzd()}
+function bzIt(i,k,v){const b=bzById(bzId),it=b.items[i];it[k]=v===""?(k=="cost"?"":0):+v;if(k=="cost"){const e=document.querySelectorAll(".bzt tbody tr")[i];}bzSaveD(b);bzPaint()}
+function bzAddIt(){const b=bzById(bzId),v=$("bzitem").value.trim();if(!v)return;const p=prices.find(x=>nzn(x.name)==nzn(v));if(!p){alert("الصنف ده مش في المنيو. أضفه من الأسعار والمنيو الأول.");return}
+ if(b.items.some(i=>i.pid==p.id)){alert("الصنف ده موجود بالفعل في البازار");return}bzPush(b,p,+$("bzq").value||0);bzSave(b);renderBzd()}
+function bzPush(b,p,q){const r=recs.find(x=>x.product_id==p.id);b.items.push({pid:p.id,name:p.name,unit:p.unit,price:+p.price||0,cost:r?Math.round(unitCost(r)*100)/100:"",taken:q,s1:0,s2:0})}
+function bzAddAll(){const b=bzById(bzId);prices.filter(p=>+p.price>0&&!b.items.some(i=>i.pid==p.id)).forEach(p=>bzPush(b,p,0));bzSave(b);renderBzd()}
+function bzDelIt(i){const b=bzById(bzId);if(!confirm("شيل الصنف من البازار؟"))return;b.items.splice(i,1);bzSave(b);renderBzd()}
+function bzAddEx(){const b=bzById(bzId),n=$("bzexn").value.trim(),a=parseFloat($("bzexa").value);if(!n||!(a>=0)){alert("اكتب اسم المصروف والمبلغ");return}b.expenses.push({id:Date.now(),name:n,amount:a});bzSave(b);renderBzd()}
+function bzEx(i,k,v){const b=bzById(bzId);b.expenses[i][k]=k=="amount"?(+v||0):v;bzSaveD(b);bzPaint()}
+function bzDelEx(i){const b=bzById(bzId);b.expenses.splice(i,1);bzSave(b);renderBzd()}
+function bzCash(k,v){const b=bzById(bzId);b[k]=v===""?null:+v;bzSaveD(b);bzPaint()}
+function bzClose(){const b=bzById(bzId);if(b.days==2&&b.cur_day==1&&!confirm("البازار يومين وإنت لسه في اليوم الأول. تقفله كده؟"))return;if(!confirm("بعد الإغلاق مش هتقدر تعدّل الأسعار أو الكميات. تقفل البازار؟"))return;b.status="closed";bzSave(b);renderBzd()}
+function bzReopen(){const b=bzById(bzId);if(!confirm("تفتح البازار المقفول للتعديل؟"))return;b.status="open";bzSave(b);renderBzd()}
+function bzDel(){const b=bzById(bzId);if(!confirm("حذف البازار «"+b.name+"» نهائياً؟"))return;bzs=bzs.filter(x=>x.id!=b.id);st("sl_bz",bzs);enq({a:"bazdel",id:b.id});closeBzView()}
 // ---- الأسعار ----
 function renderPrices(){$("cats").innerHTML=[...new Set(prices.map(p=>p.category).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join("");$("plist").innerHTML='<div class="ph"><span>الصنف</span><span>القسم</span><span>السعر</span><span>الوحدة</span><span></span></div>'+prices.map((p,i)=>`<div class="pr"><input value="${esc(p.name)}" onchange="prices[${i}].name=this.value;dirty.add(${p.id})"><input class="cat" list="cats" placeholder="القسم (مثال: النواعم)" value="${esc(p.category)}" onchange="prices[${i}].category=this.value.trim();dirty.add(${p.id})"><input type="number" inputmode="decimal" value="${p.price||""}" placeholder="بدون سعر" onchange="prices[${i}].price=+this.value;dirty.add(${p.id});renderPrices()"><select style="flex:1;padding:14px 4px" onchange="setUnit(${i},this.value)">${unitOpts(p.unit)}</select><button class="x" onclick="delPrice(${i})">✕</button></div>`).join("")}
 function unitOpts(u){const all=[...new Set(["kg","pc","cup",...prices.map(x=>x.unit)])];return all.map(k=>`<option value="${esc(k)}" ${k==u?"selected":""}>${esc(UL[k]||k)}</option>`).join("")+'<option value="__new">＋ وحدة جديدة…</option>'}
@@ -397,6 +457,8 @@ async function send(op){const rq=(t,m,b,h)=>fetch(SB+t,{method:m,headers:{...H,.
  else if(op.a=="matdel")r.push(await pat("materials",op.id,iso()));
  else if(op.a=="rec"){r.push(await ins("recipes",{id:op.id,...op.p}));r.push(await pat("recipes",op.id,op.p))}
  else if(op.a=="recdel")r.push(await pat("recipes",op.id,iso()));
+ else if(op.a=="baz"){r.push(await ins("bazaars",{id:op.id,...op.p}));r.push(await pat("bazaars",op.id,op.p))}
+ else if(op.a=="bazdel")r.push(await pat("bazaars",op.id,iso()));
  else if(op.a=="paydel")r.push(await pat("payments",op.id,iso()));
  else if(op.a=="deb")r.push(await ins("debts",op.p));
  else if(op.a=="debdel")r.push(await pat("debts",op.id,iso()));
@@ -410,11 +472,12 @@ async function sync(manual){const say=m=>{$("syncstat").textContent=m;$("syncsta
   while((q=ld("sl_q",[])).length){const sent=JSON.stringify(q[0]);await send(q[0]);
    q=ld("sl_q",[]);if(JSON.stringify(q[0])==sent){q.shift();st("sl_q",q)}}
   const g=t=>fetch(SB+t,{headers:H}).then(r=>{if(!r.ok)throw 0;return r.json()});
-  const [o,p,y,dd,bb,mm,rr]=await Promise.all([g("orders?select=*&deleted_at=is.null&order=id.desc&limit=2000"),g("products?select=*&deleted_at=is.null&order=sort,id"),g("payments?select=*&deleted_at=is.null&order=id.desc&limit=5000"),g("debts?select=*&deleted_at=is.null&order=id.desc&limit=5000"),g("purchases?select=*&deleted_at=is.null&order=id"),g("materials?select=*&deleted_at=is.null&order=id"),g("recipes?select=*&deleted_at=is.null&order=id")]);
+  const [o,p,y,dd,bb,mm,rr,zz]=await Promise.all([g("orders?select=*&deleted_at=is.null&order=id.desc&limit=2000"),g("products?select=*&deleted_at=is.null&order=sort,id"),g("payments?select=*&deleted_at=is.null&order=id.desc&limit=5000"),g("debts?select=*&deleted_at=is.null&order=id.desc&limit=5000"),g("purchases?select=*&deleted_at=is.null&order=id"),g("materials?select=*&deleted_at=is.null&order=id"),g("recipes?select=*&deleted_at=is.null&order=id"),g("bazaars?select=*&deleted_at=is.null&order=id.desc")]);
   if(!ld("sl_q",[]).length){orders=o.map(fromRow);st("sl_orders",orders);pays=y.map(r=>({...r,amount:+r.amount}));st("sl_pay",pays);debts=dd.map(r=>({...r,amount:+r.amount}));st("sl_debts",debts);buys=bb;st("sl_buys",buys);
    const ae=document.activeElement,typing=ae&&/INPUT|SELECT|TEXTAREA/.test(ae.tagName);
    if(!(typing&&!$("s7").classList.contains("hide"))){mats=mm.map(r=>({id:r.id,name:r.name,unit:r.unit,price:+r.price}));st("sl_mats",mats)}
    if(!rc){recs=rr.map(r=>({...r,yield:+r.yield,sale_price:+r.sale_price||0,sale_unit:r.sale_unit||"kg",lines:r.lines||[]}));st("sl_recs",recs)}
+   if(!bzId){bzs=zz.map(r=>({...r,cash1:r.cash1==null?null:+r.cash1,cash2:r.cash2==null?null:+r.cash2,items:r.items||[],expenses:r.expenses||[]}));st("sl_bz",bzs)}
    
    if($("s3").classList.contains("hide")&&p.length&&!dirty.size){prices=p.map(r=>({id:r.id,name:r.name,price:+r.price,unit:r.unit,category:r.category||""}));st("sl_prod",prices)}
    applyRecPrices()}
@@ -423,7 +486,7 @@ async function sync(manual){const say=m=>{$("syncstat").textContent=m;$("syncsta
  busy=0;rerender()}
 $("seller").value=cfg.seller||"";$("contact").value=cfg.contact||"01070675060";
 addEventListener("online",()=>sync());setInterval(()=>{if(!document.hidden)sync()},30000);
-const APP_V="v2026.12.13-r13";$("ver").textContent=APP_V;
+const APP_V="v2026.12.13-r14";$("ver").textContent=APP_V;
 async function chkVer(m){try{const t=await fetch(location.pathname+"?_="+Date.now(),{cache:"no-store"}).then(r=>r.text());const v=(t.match(/APP_V="([^"]+)"/)||[])[1];if(v&&v!=APP_V){$("updbar").classList.remove("hide");if(m)location.reload()}else if(m)alert("أنت على آخر نسخة: "+APP_V)}catch(e){}}
 setTimeout(chkVer,3000);setInterval(()=>{if(!document.hidden)chkVer()},120000);
 applyRecPrices();buildNav();fillItems();renderLines();setDT();sync();
