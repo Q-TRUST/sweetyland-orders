@@ -42,18 +42,14 @@ label{display:block;margin:8px 0 4px;font-size:15px}
 #prtbody table{width:100%;border-collapse:collapse;font-size:14px}#prtbody th,#prtbody td{border:1px solid #ddd;padding:6px;text-align:center}#prtbody th{background:#f8c8dc}
 #prtbody .lg{display:block;margin:0 auto;width:110px;height:110px;border-radius:50%}#prtbody .ft{text-align:center;margin-top:20px;padding-top:10px;border-top:2px solid #f8c8dc;font-size:15px}
 @media print{body>*:not(#prt){display:none!important}#prt{position:static;overflow:visible;padding:0}.noprt{display:none}}
+.g{flex:1;position:relative}.g>button{width:100%}
+.dd{position:absolute;top:100%;right:0;min-width:150px;margin-top:4px;background:#fff;border-radius:12px;box-shadow:0 4px 14px #0003;z-index:20;padding:4px}.dd.l{right:auto;left:0}
+.dd button{width:100%;margin:2px 0;font-size:15px;padding:12px;text-align:right;border:0;border-radius:10px;background:#fff;color:var(--ink)}.dd button.on{background:var(--pink);font-weight:bold}
 </style>
 </head>
 <body>
 <header><img src="data:image/jpeg;base64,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" alt="" class="hi"> سويتي لاند</header>
-<nav>
-<button id="t1" class="on" onclick="tab(1)">طلب جديد</button>
-<button id="t2" onclick="tab(2)">الطلبات</button>
-<button id="t4" onclick="tab(4)">الخزنة</button>
-<button id="t5" onclick="tab(5)">المديونيات</button>
-<button id="t6" onclick="tab(6)">المشتريات</button>
-<button id="t3" onclick="tab(3)">الأسعار</button>
-</nav>
+<nav id="nav"></nav>
 
 <section id="s1">
 <div class="card"><label>اسم العميل</label><input id="cust" placeholder="مثال: أحمد محمد"></div>
@@ -101,6 +97,21 @@ label{display:block;margin:8px 0 4px;font-size:15px}
 <div id="buys"></div>
 </section>
 
+<section id="s7" class="hide">
+<div class="card"><label>اسم الخامة</label><input id="mn" placeholder="مثال: دقيق">
+<div class="row"><div><label>الوحدة</label><select id="mu"><option value="kg">كيلو</option><option value="pc">قطعة</option><option value="cnt">عدد</option></select></div><div><label>سعر الوحدة (ج)</label><input id="mp" type="number" inputmode="decimal" placeholder="0"></div></div>
+<button class="btn" onclick="addMat()">＋ أضف خامة</button></div>
+<div class="card"><div class="muted">اسم الخامة، سعر الوحدة، الوحدة. تغيير السعر بيتحدّث في تكلفة كل الوصفات.</div><div id="matlist"></div></div>
+<div class="card"><label>استيراد من Excel</label><div class="muted">انسخ الأعمدة من Excel والصقها هنا: الاسم ⇥ الوحدة ⇥ السعر (صف لكل خامة)</div><textarea id="matimp" rows="4" style="width:100%;margin-top:6px;border:2px solid var(--line);border-radius:12px;padding:8px"></textarea><button class="btn mint" onclick="importMats()">⬆ استيراد الخامات</button></div>
+</section>
+
+<section id="s8" class="hide">
+<div class="card"><button class="btn" onclick="openRec()">＋ وصفة جديدة</button></div>
+<div class="card hide" id="rced"></div>
+<div id="reclist"></div>
+<div class="card"><label>استيراد وصفات من Excel</label><div class="muted">الصق أعمدة: المنتج ⇥ الخامة ⇥ الكمية (صف لكل خامة في الوصفة). الخامة لازم تكون مضافة قبل كده.</div><textarea id="recimp" rows="4" style="width:100%;margin-top:6px;border:2px solid var(--line);border-radius:12px;padding:8px"></textarea><button class="btn mint" onclick="importRecs()">⬆ استيراد الوصفات</button></div>
+</section>
+
 <section id="s3" class="hide">
 <div class="card"><label>اسم البائع / الفرع</label><input id="seller" placeholder="مثال: فرع 1">
 <label>بيانات التواصل في المنيو</label><input id="contact" placeholder="رقم الهاتف / العنوان">
@@ -121,8 +132,8 @@ const DEF=[["بسكوت شيكولاته",200,"kg"],["بسكوت فانيليا"
 const $=id=>document.getElementById(id);
 const ld=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
 const st=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
-let cfg=ld("sl_cfg",{}),prices=ld("sl_prod",DEF),orders=ld("sl_orders",[]),pays=ld("sl_pay",[]),debts=ld("sl_debts",[]),buys=ld("sl_buys",[]),cur=[],editId=null,dirty=new Set(),busy=0;
-const UN={kg:"كجم",pc:"قطعة",cup:"كب"},UL={kg:"كيلو",pc:"قطعة",cup:"كب"},uq=u=>UN[u]||u,upl=u=>"ج/"+uq(u);
+let cfg=ld("sl_cfg",{}),prices=ld("sl_prod",DEF),orders=ld("sl_orders",[]),pays=ld("sl_pay",[]),debts=ld("sl_debts",[]),buys=ld("sl_buys",[]),mats=ld("sl_mats",[]),recs=ld("sl_recs",[]),rc=null,cur=[],editId=null,dirty=new Set(),busy=0;
+const UN={kg:"كجم",pc:"قطعة",cup:"كب",cnt:"عدد"},UL={kg:"كيلو",pc:"قطعة",cup:"كب",cnt:"عدد"},uq=u=>UN[u]||u,upl=u=>"ج/"+uq(u);
 const money=n=>(Math.round(n*100)/100).toLocaleString("en");
 const today=()=>new Date().toLocaleDateString("sv-SE");
 const hm=()=>new Date().toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
@@ -130,10 +141,17 @@ const nowStr=()=>today()+" "+hm();
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const lineTotal=l=>l.price*l.qty;
 
-function tab(n){[1,2,3,4,5,6].forEach(i=>{$("s"+i).classList.toggle("hide",i!=n);$("t"+i).classList.toggle("on",i==n)});
+const G=[["المبيعات",[[1,"طلب جديد"],[2,"الطلبات"]]],["المالية",[[4,"الخزنة"],[5,"المديونيات"],[6,"المشتريات"]]],["الأسعار والمنيو",[[3,"الأسعار والمنيو"]]],["حساب التكاليف",[[7,"الخامات"],[8,"الوصفات"]]]];
+let curTab=1;
+function buildNav(){$("nav").innerHTML=G.map((g,gi)=>{const on=g[1].some(t=>t[0]==curTab);
+ return `<div class="g"><button class="${on?"on":""}" onclick="${g[1].length==1?`tab(${g[1][0][0]})`:`toggleDD(${gi},event)`}">${g[0]}${g[1].length>1?" ▾":""}</button>${g[1].length>1?`<div class="dd ${gi>1?"l":""} hide" id="dd${gi}">${g[1].map(t=>`<button class="${t[0]==curTab?"on":""}" onclick="tab(${t[0]})">${t[1]}</button>`).join("")}</div>`:""}</div>`}).join("")}
+function toggleDD(i,e){e.stopPropagation();const d=$("dd"+i),h=d.classList.contains("hide");closeDD();if(h)d.classList.remove("hide")}
+function closeDD(){document.querySelectorAll(".dd").forEach(d=>d.classList.add("hide"))}
+document.addEventListener("click",e=>{if(!e.target.closest(".g"))closeDD()});
+function tab(n){curTab=n;[1,2,3,4,5,6,7,8].forEach(i=>$("s"+i).classList.toggle("hide",i!=n));buildNav();
  if(n==3)renderPrices();rerender()}
 function rerender(){const v=i=>!$("s"+i).classList.contains("hide");
- if(v(1))fillItems();if(v(2))renderOrders();if(v(4))renderCash();if(v(5))renderDebts();if(v(6))renderBuys()}
+ if(v(1))fillItems();if(v(2))renderOrders();if(v(4))renderCash();if(v(5))renderDebts();if(v(6))renderBuys();if(v(7))renderMats();if(v(8))renderRecs()}
 
 // ---- طلب جديد ----
 function fillItems(){const c=(prices[$("item").value]||{}).id;
@@ -252,6 +270,41 @@ function stmt(i){const n=debtList()[i].n,rows=debts.filter(d=>d.customer==n).sor
  const doc=[{t:"logo"},{t:"title",s:"كشف حساب"},{t:"sub",s:n},{t:"sub",s:today()},{t:"table",head:{cells:["التاريخ","البيان","مديونية","سداد","الرصيد"]},rows:[...body.map(({d,bal})=>({cells:[d.entry_date,d.note||(d.kind=="add"?"مديونية":"سداد"),d.kind=="add"?money(d.amount):"",d.kind=="sub"?money(d.amount):"",money(bal)]})),{tot:1,cells:["الإجمالي","",money(td),money(tc),money(bal)]}]},{t:"foot",s:"المتبقي على العميل: "+money(bal)+" جنيه"},{t:"sub",s:ct}];
  showPrt(h,t,doc,"كشف-حساب-"+n)}
 
+// ---- حساب التكاليف ----
+const matById=id=>mats.find(m=>m.id==id),nzn=x=>String(x||"").replace(/[\u064B-\u065F\u0640]/g,"").replace(/[أإآٱ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/\s+/g," ").trim();
+const lineCost=l=>{const m=matById(l.mid);return m?l.qty*m.price:0};
+const recCost=r=>(r.lines||[]).reduce((s,l)=>s+lineCost(l),0)/(r.yield>0?r.yield:1);
+const mUnitOpts=u=>[...new Set(["kg","pc","cnt",...mats.map(m=>m.unit)])].map(k=>`<option value="${esc(k)}" ${k==u?"selected":""}>${esc(UL[k]||k)}</option>`).join("");
+function saveMat(m){st("sl_mats",mats);enq({a:"mat",id:m.id,p:{name:m.name,unit:m.unit,price:m.price}})}
+function renderMats(){$("matlist").innerHTML=mats.slice().sort((a,b)=>nzn(a.name).localeCompare(nzn(b.name),"ar")).map(m=>`<div class="pr"><input value="${esc(m.name)}" onchange="setMat(${m.id},'name',this.value)"><input type="number" inputmode="decimal" value="${m.price}" onchange="setMat(${m.id},'price',+this.value)"><select style="flex:1;padding:14px 4px" onchange="setMat(${m.id},'unit',this.value)">${mUnitOpts(m.unit)}</select><button class="x" onclick="delMat(${m.id})">✕</button></div>`).join("")||'<span class="muted">لسه مفيش خامات</span>'}
+function setMat(id,k,v){const m=matById(id);m[k]=v;saveMat(m)}
+function addMat(){const n=$("mn").value.trim(),pr=parseFloat($("mp").value);if(!n||!(pr>=0)){alert("اكتب اسم الخامة وسعرها");return}
+ const m={id:Date.now(),name:n,unit:$("mu").value,price:pr};mats.push(m);saveMat(m);$("mn").value="";$("mp").value="";renderMats()}
+function delMat(id){if(!confirm("حذف الخامة؟ الوصفات اللي بتستخدمها هتحسبها صفر"))return;mats=mats.filter(m=>m.id!=id);st("sl_mats",mats);enq({a:"matdel",id});renderMats()}
+const rows=t=>t.split(/\r?\n/).map(l=>l.split(l.includes("\t")?"\t":",").map(x=>x.trim())).filter(r=>r.length>1&&r[0]);
+function importMats(){let n=0;rows($("matimp").value).forEach(r=>{const pr=parseFloat(String(r[2]).replace(/,/g,""));if(!(pr>=0))return;
+ const u=/كيلو|كجم|kg/i.test(r[1])?"kg":/قطع|pc|piece/i.test(r[1])?"pc":/عدد|cnt|count/i.test(r[1])?"cnt":(r[1]||"kg");
+ let m=mats.find(x=>nzn(x.name)==nzn(r[0]));if(m){m.price=pr;m.unit=u}else{m={id:Date.now()+n,name:r[0],unit:u,price:pr};mats.push(m)}saveMat(m);n++});
+ $("matimp").value="";renderMats();alert("تم استيراد "+n+" خامة")}
+function renderRecs(){$("reclist").innerHTML=recs.slice().sort((a,b)=>nzn(a.name).localeCompare(nzn(b.name),"ar")).map(r=>{const c=recCost(r),pd=prices.find(p=>p.id==r.product_id);
+ return `<div class="card"><div class="line"><b>${esc(r.name)}</b><b>${money(c)} ج / وحدة</b></div>${(r.lines||[]).map(l=>{const m=matById(l.mid);return `<div class="muted">${m?esc(m.name):"خامة محذوفة"}: ${l.qty} ${m?uq(m.unit):""} = ${money(lineCost(l))}</div>`}).join("")}<div class="muted">الوصفة بتنتج ${r.yield} وحدة</div>${pd?`<div class="total">سعر البيع ${money(pd.price)} — الربح ${money(pd.price-c)} (${c?Math.round((pd.price-c)/pd.price*100):0}%)</div>`:""}<div class="row" style="margin-top:8px"><button class="btn sm" onclick="openRec(${r.id})">✏️ تعديل</button><button class="btn sm grey" onclick="delRec(${r.id})">🗑 حذف</button></div></div>`}).join("")||'<div class="card muted">لسه مفيش وصفات</div>'}
+function openRec(id){const r=id&&recs.find(x=>x.id==id);rc=r?JSON.parse(JSON.stringify(r)):{id:Date.now(),name:"",product_id:null,yield:1,lines:[]};renderRc();$("rced").classList.remove("hide")}
+function renderRc(){$("rced").innerHTML=`<label>اسم الوصفة / المنتج</label><input value="${esc(rc.name)}" oninput="rc.name=this.value">
+<label>مرتبطة بصنف في الأسعار (اختياري، لحساب الربح)</label><select onchange="rc.product_id=this.value?+this.value:null"><option value="">— بدون —</option>${prices.map(p=>`<option value="${p.id}" ${p.id==rc.product_id?"selected":""}>${esc(p.name)}</option>`).join("")}</select>
+<label>الوصفة بتنتج كام وحدة؟ (كيلو أو قطعة أو كب)</label><input type="number" inputmode="decimal" value="${rc.yield}" oninput="rc.yield=+this.value">
+<div class="line"><b>الخامات</b></div>${rc.lines.map((l,i)=>{const m=matById(l.mid);return `<div class="line"><div><b>${m?esc(m.name):"خامة محذوفة"}</b><div class="muted">${l.qty} ${m?uq(m.unit):""} = ${money(lineCost(l))}</div></div><button class="x" onclick="rc.lines.splice(${i},1);renderRc()">✕</button></div>`}).join("")}
+<select id="rm">${mats.map(m=>`<option value="${m.id}">${esc(m.name)} — ${m.price} ${upl(m.unit)}</option>`).join("")}</select>
+<input id="rq" type="number" inputmode="decimal" placeholder="الكمية بوحدة الخامة" style="margin-top:6px"><button class="btn mint" onclick="rcAdd()">＋ أضف خامة</button>
+<div class="total">تكلفة الوحدة: ${money(recCost(rc))} ج</div>
+<button class="btn" onclick="rcSave()">💾 حفظ الوصفة</button><button class="btn grey" onclick="rc=null;$('rced').classList.add('hide')">إلغاء</button>`}
+function rcAdd(){const q=parseFloat($("rq").value),m=$("rm").value;if(!m||!(q>0)){alert("اختار خامة واكتب الكمية");return}rc.lines.push({mid:+m,qty:q});renderRc()}
+function rcSave(){if(!rc.name.trim()||!rc.lines.length||!(rc.yield>0)){alert("اكتب الاسم وأضف خامة، وعدد الوحدات أكبر من صفر");return}
+ const r={...rc,name:rc.name.trim()};recs=recs.some(x=>x.id==r.id)?recs.map(x=>x.id==r.id?r:x):[...recs,r];st("sl_recs",recs);enq({a:"rec",id:r.id,p:{name:r.name,product_id:r.product_id,yield:r.yield,lines:r.lines}});rc=null;$("rced").classList.add("hide");renderRecs()}
+function delRec(id){if(!confirm("حذف الوصفة؟"))return;recs=recs.filter(r=>r.id!=id);st("sl_recs",recs);enq({a:"recdel",id});renderRecs()}
+function importRecs(){const g={},miss=new Set();rows($("recimp").value).forEach(r=>{const q=parseFloat(r[2]),m=mats.find(x=>nzn(x.name)==nzn(r[1]));if(!(q>0))return;if(!m){miss.add(r[1]);return}(g[r[0]]=g[r[0]]||[]).push({mid:m.id,qty:q})});
+ let n=0;Object.entries(g).forEach(([name,lines])=>{let r=recs.find(x=>nzn(x.name)==nzn(name));r=r?{...r,lines}:{id:Date.now()+n,name,product_id:null,yield:1,lines};recs=recs.some(x=>x.id==r.id)?recs.map(x=>x.id==r.id?r:x):[...recs,r];enq({a:"rec",id:r.id,p:{name:r.name,product_id:r.product_id,yield:r.yield,lines:r.lines}});n++});
+ st("sl_recs",recs);$("recimp").value="";renderRecs();alert("تم استيراد "+n+" وصفة"+(miss.size?"\nخامات مش موجودة: "+[...miss].join("، "):""))}
+
 // ---- الأسعار ----
 function renderPrices(){$("cats").innerHTML=[...new Set(prices.map(p=>p.category).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join("");$("plist").innerHTML=prices.map((p,i)=>`<div class="pr"><input value="${esc(p.name)}" onchange="prices[${i}].name=this.value;dirty.add(${p.id})"><input class="cat" list="cats" placeholder="القسم (مثال: النواعم)" value="${esc(p.category)}" onchange="prices[${i}].category=this.value.trim();dirty.add(${p.id})"><input type="number" inputmode="decimal" value="${p.price}" onchange="prices[${i}].price=+this.value;dirty.add(${p.id})"><select style="flex:1;padding:14px 4px" onchange="setUnit(${i},this.value)">${unitOpts(p.unit)}</select><button class="x" onclick="delPrice(${i})">✕</button></div>`).join("")}
 function unitOpts(u){const all=[...new Set(["kg","pc","cup",...prices.map(x=>x.unit)])];return all.map(k=>`<option value="${esc(k)}" ${k==u?"selected":""}>${esc(UL[k]||k)}</option>`).join("")+'<option value="__new">＋ وحدة جديدة…</option>'}
@@ -277,6 +330,10 @@ async function send(op){const rq=(t,m,b,h)=>fetch(SB+t,{method:m,headers:{...H,.
  else if(op.a=="prod"){r.push(await ins("products",{id:op.id,...op.p}));r.push(await pat("products",op.id,op.p))}
  else if(op.a=="prodel")r.push(await pat("products",op.id,iso()));
  else if(op.a=="pay")r.push(await ins("payments",op.p));
+ else if(op.a=="mat"){r.push(await ins("materials",{id:op.id,...op.p}));r.push(await pat("materials",op.id,op.p))}
+ else if(op.a=="matdel")r.push(await pat("materials",op.id,iso()));
+ else if(op.a=="rec"){r.push(await ins("recipes",{id:op.id,...op.p}));r.push(await pat("recipes",op.id,op.p))}
+ else if(op.a=="recdel")r.push(await pat("recipes",op.id,iso()));
  else if(op.a=="paydel")r.push(await pat("payments",op.id,iso()));
  else if(op.a=="deb")r.push(await ins("debts",op.p));
  else if(op.a=="debdel")r.push(await pat("debts",op.id,iso()));
@@ -290,15 +347,19 @@ async function sync(manual){const say=m=>{$("syncstat").textContent=m;$("syncsta
   while((q=ld("sl_q",[])).length){const sent=JSON.stringify(q[0]);await send(q[0]);
    q=ld("sl_q",[]);if(JSON.stringify(q[0])==sent){q.shift();st("sl_q",q)}}
   const g=t=>fetch(SB+t,{headers:H}).then(r=>{if(!r.ok)throw 0;return r.json()});
-  const [o,p,y,dd,bb]=await Promise.all([g("orders?select=*&deleted_at=is.null&order=id.desc&limit=2000"),g("products?select=*&deleted_at=is.null&order=sort,id"),g("payments?select=*&deleted_at=is.null&order=id.desc&limit=5000"),g("debts?select=*&deleted_at=is.null&order=id.desc&limit=5000"),g("purchases?select=*&deleted_at=is.null&order=id")]);
+  const [o,p,y,dd,bb,mm,rr]=await Promise.all([g("orders?select=*&deleted_at=is.null&order=id.desc&limit=2000"),g("products?select=*&deleted_at=is.null&order=sort,id"),g("payments?select=*&deleted_at=is.null&order=id.desc&limit=5000"),g("debts?select=*&deleted_at=is.null&order=id.desc&limit=5000"),g("purchases?select=*&deleted_at=is.null&order=id"),g("materials?select=*&deleted_at=is.null&order=id"),g("recipes?select=*&deleted_at=is.null&order=id")]);
   if(!ld("sl_q",[]).length){orders=o.map(fromRow);st("sl_orders",orders);pays=y.map(r=>({...r,amount:+r.amount}));st("sl_pay",pays);debts=dd.map(r=>({...r,amount:+r.amount}));st("sl_debts",debts);buys=bb;st("sl_buys",buys);
+   const ae=document.activeElement,typing=ae&&/INPUT|SELECT|TEXTAREA/.test(ae.tagName);
+   if(!(typing&&!$("s7").classList.contains("hide"))){mats=mm.map(r=>({id:r.id,name:r.name,unit:r.unit,price:+r.price}));st("sl_mats",mats)}
+   if(!rc){recs=rr.map(r=>({...r,yield:+r.yield,lines:r.lines||[]}));st("sl_recs",recs)}
+   
    if($("s3").classList.contains("hide")&&p.length){prices=p.map(r=>({id:r.id,name:r.name,price:+r.price,unit:r.unit,category:r.category||""}));st("sl_prod",prices)}}
   say("✓ متحدّث "+hm())}
  catch(e){say("⏳ مفيش نت أو فيه مشكلة، "+ld("sl_q",[]).length+" تعديل مستني الإرسال")}
  busy=0;rerender()}
 $("seller").value=cfg.seller||"";$("contact").value=cfg.contact||"01070675060";
 addEventListener("online",()=>sync());setInterval(()=>{if(!document.hidden)sync()},30000);
-fillItems();renderLines();sync();
+buildNav();fillItems();renderLines();sync();
 </script>
 </body>
 </html>
