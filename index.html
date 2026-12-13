@@ -423,7 +423,7 @@ async function sync(manual){const say=m=>{$("syncstat").textContent=m;$("syncsta
  busy=0;rerender()}
 $("seller").value=cfg.seller||"";$("contact").value=cfg.contact||"01070675060";
 addEventListener("online",()=>sync());setInterval(()=>{if(!document.hidden)sync()},30000);
-const APP_V="v2026.12.13-r12";$("ver").textContent=APP_V;
+const APP_V="v2026.12.13-r13";$("ver").textContent=APP_V;
 async function chkVer(m){try{const t=await fetch(location.pathname+"?_="+Date.now(),{cache:"no-store"}).then(r=>r.text());const v=(t.match(/APP_V="([^"]+)"/)||[])[1];if(v&&v!=APP_V){$("updbar").classList.remove("hide");if(m)location.reload()}else if(m)alert("أنت على آخر نسخة: "+APP_V)}catch(e){}}
 setTimeout(chkVer,3000);setInterval(()=>{if(!document.hidden)chkVer()},120000);
 applyRecPrices();buildNav();fillItems();renderLines();setDT();sync();
