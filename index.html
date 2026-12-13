@@ -34,6 +34,14 @@ label{display:block;margin:8px 0 4px;font-size:15px}
 .hi{width:56px;height:56px;border-radius:50%;vertical-align:middle;margin-left:10px;background:#fff}
 .bought{opacity:.5}.bought b{text-decoration:line-through}
 .chk{display:flex;align-items:center;gap:12px;font-size:17px}.chk input{width:26px;height:26px;flex:none}
+.pr{flex-wrap:wrap}.pr .cat{flex:1 1 100%;font-size:14px;padding:8px}
+#prt{position:fixed;inset:0;background:#fff;z-index:50;overflow:auto;padding:12px}
+#prtbody{max-width:700px;margin:10px auto;color:#222}#prtbody h1{text-align:center;color:#e8749f;margin:6px 0}
+#prtbody h2{color:#e8749f;border-bottom:2px solid #f8c8dc;padding-bottom:4px;margin:18px 0 6px;break-after:avoid}
+#prtbody .sec{break-inside:avoid}#prtbody .mi{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px dotted #ddd;font-size:16px}
+#prtbody table{width:100%;border-collapse:collapse;font-size:14px}#prtbody th,#prtbody td{border:1px solid #ddd;padding:6px;text-align:center}#prtbody th{background:#f8c8dc}
+#prtbody .lg{display:block;margin:0 auto;width:110px;height:110px;border-radius:50%}#prtbody .ft{text-align:center;margin-top:20px;padding-top:10px;border-top:2px solid #f8c8dc;font-size:15px}
+@media print{body>*:not(#prt){display:none!important}#prt{position:static;overflow:visible;padding:0}.noprt{display:none}}
 </style>
 </head>
 <body>
@@ -95,13 +103,17 @@ label{display:block;margin:8px 0 4px;font-size:15px}
 
 <section id="s3" class="hide">
 <div class="card"><label>اسم البائع / الفرع</label><input id="seller" placeholder="مثال: فرع 1">
+<label>بيانات التواصل في المنيو</label><input id="contact" placeholder="رقم الهاتف / العنوان">
 <button class="btn mint" onclick="saveCfg()">💾 حفظ</button>
 <div class="muted" id="syncstat" style="margin-top:8px"></div></div>
 <div class="card"><div class="muted">الأسعار بالجنيه. تغيير السعر بيأثر على الطلبات الجديدة بس، والتغيير بيظهر عند كل الأجهزة.</div><div id="plist"></div>
 <button class="btn grey" onclick="addPrice()">＋ صنف جديد</button>
-<button class="btn" onclick="savePrices()">💾 حفظ الأسعار</button></div>
+<button class="btn" onclick="savePrices()">💾 حفظ الأسعار</button>
+<button class="btn mint" onclick="menuPdf()">📄 المنيو (PDF)</button></div>
 </section>
 
+<div id="prt" class="hide"><div class="noprt"><button class="btn" onclick="window.print()">🖨 طباعة / حفظ PDF</button><button class="btn mint" onclick="copyPrt()">📋 نسخ كنص (واتساب)</button><button class="btn grey" onclick="$('prt').classList.add('hide')">إغلاق</button></div><div id="prtbody"></div></div>
+<datalist id="cats"></datalist>
 <script>
 const SB="https://yggtdcqgcvfkioxxqwja.supabase.co/rest/v1/",KEY="sb_publishable_l_HFKhwbNF3Zfu63_P4I6A_RMvA3d6m";
 const H={apikey:KEY,"Content-Type":"application/json"};
@@ -166,11 +178,11 @@ function delPay(id){if(!confirm("حذف الحركة؟"))return;pays=pays.filter
 
 // ---- المديونيات (يدوي) ----
 function debtList(){const m={};debts.forEach(d=>{m[d.customer]=(m[d.customer]||0)+(d.kind=="add"?d.amount:-d.amount)});
- return Object.entries(m).map(([n,r])=>({n,r})).filter(x=>Math.abs(x.r)>0.001).sort((a,b)=>b.r-a.r)}
+ return Object.entries(m).map(([n,r])=>({n,r})).sort((a,b)=>(Math.abs(b.r)>0.001)-(Math.abs(a.r)>0.001)||b.r-a.r)}
 function renderDebts(){const d=debtList();
  $("debtsum").textContent="إجمالي المديونيات: "+money(d.reduce((s,x)=>s+x.r,0))+" جنيه";
  $("custs").innerHTML=[...new Set([...debts.map(x=>x.customer),...orders.map(x=>x.customer)])].map(n=>`<option value="${esc(n)}">`).join("");
- $("debts").innerHTML=d.map(x=>`<div class="card"><div class="line"><b>${esc(x.n)}</b><b class="${x.r>0?"out":"in"}">${money(x.r)} ج</b></div></div>`).join("")||'<div class="card muted">مفيش مديونيات</div>';
+ $("debts").innerHTML=d.map((x,i)=>`<div class="card"><div class="line"><b>${esc(x.n)}</b><b class="${x.r>0.001?"out":"in"}">${Math.abs(x.r)<0.001?"مسدّد ✓":money(x.r)+" ج"}</b></div><button class="btn sm mint" style="margin-top:8px" onclick="stmt(${i})">📄 كشف حساب</button></div>`).join("")||'<div class="card muted">مفيش مديونيات</div>';
  $("debtlist").innerHTML=debts.slice(0,100).map(x=>`<div class="card"><div class="line"><b class="${x.kind=="add"?"out":"in"}">${x.kind=="add"?"＋ مديونية":"− سداد"} ${money(x.amount)}</b><span class="muted">${esc(x.entry_date)}</span></div><div class="muted">${esc(x.customer)} ${esc(x.note)}</div><button class="x" onclick="delDebt(${x.id})">✕ حذف</button></div>`).join("")}
 function addDebt(kind){const c=$("dc").value.trim(),a=parseFloat($("da").value);
  if(!c||!(a>0)){alert("اكتب اسم العميل والمبلغ");return}
@@ -187,12 +199,29 @@ function addBuy(){const n=$("bn").value.trim();if(!n){alert("اكتب البند
 function toggleBuy(id){const b=buys.find(x=>x.id==id);b.bought=b.bought?"":nowStr();st("sl_buys",buys);enq({a:"buyst",id,v:b.bought});renderBuys()}
 function delBuy(id){if(!confirm("حذف البند؟"))return;buys=buys.filter(x=>x.id!=id);st("sl_buys",buys);enq({a:"buydel",id});renderBuys()}
 
+// ---- طباعة / PDF ----
+let prtText="";
+function showPrt(html,text){$("prtbody").innerHTML=html;prtText=text;$("prt").classList.remove("hide")}
+function copyPrt(){(navigator.clipboard?navigator.clipboard.writeText(prtText):Promise.reject()).then(()=>alert("اتنسخ، الصقه في واتساب")).catch(()=>alert("النسخ مش متاح هنا، استخدم الطباعة / PDF"))}
+function menuPdf(){const g={};prices.forEach(p=>{const c=p.category||"أصناف أخرى";(g[c]=g[c]||[]).push(p)});
+ const ks=Object.keys(g).sort((a,b)=>(a=="أصناف أخرى")-(b=="أصناف أخرى")),ct=cfg.contact||"01070675060";
+ const pr=p=>money(p.price)+(p.unit=="kg"?" ج / كجم":" ج / قطعة");
+ let h=`<img class="lg" src="logo.png"><h1>منيو سويتي لاند</h1>`,t="🍬 منيو سويتي لاند\n";
+ ks.forEach(k=>{h+=`<div class="sec"><h2>${esc(k)}</h2>${g[k].map(p=>`<div class="mi"><span>${esc(p.name)}</span><b>${pr(p)}</b></div>`).join("")}</div>`;t+="\n"+k+"\n"+g[k].map(p=>"- "+p.name+": "+pr(p)).join("\n")+"\n"});
+ h+=`<div class="ft">للطلب والتواصل: <b>${esc(ct)}</b></div>`;t+="\nللطلب والتواصل: "+ct;showPrt(h,t)}
+function stmt(i){const n=debtList()[i].n,rows=debts.filter(d=>d.customer==n).sort((a,b)=>a.id-b.id);let bal=0,td=0,tc=0;
+ const body=rows.map(d=>{const a=d.amount;if(d.kind=="add"){bal+=a;td+=a}else{bal-=a;tc+=a}return {d,bal}});
+ const ct=cfg.contact||"01070675060";
+ const h=`<img class="lg" src="logo.png"><h1>كشف حساب</h1><p style="text-align:center"><b>${esc(n)}</b><br>${today()}</p><table><tr><th>التاريخ</th><th>البيان</th><th>مديونية</th><th>سداد</th><th>الرصيد</th></tr>${body.map(({d,bal})=>`<tr><td>${esc(d.entry_date)}</td><td>${esc(d.note||(d.kind=="add"?"مديونية":"سداد"))}</td><td>${d.kind=="add"?money(d.amount):""}</td><td>${d.kind=="sub"?money(d.amount):""}</td><td>${money(bal)}</td></tr>`).join("")}<tr><th colspan="2">الإجمالي</th><th>${money(td)}</th><th>${money(tc)}</th><th>${money(bal)}</th></tr></table><div class="ft">المتبقي على العميل: <b>${money(bal)} جنيه</b><br>${esc(ct)}</div>`;
+ const t="كشف حساب: "+n+"\n"+body.map(({d,bal})=>d.entry_date+" | "+(d.note||(d.kind=="add"?"مديونية":"سداد"))+" | "+(d.kind=="add"?"+":"-")+money(d.amount)+" | الرصيد "+money(bal)).join("\n")+"\nالمتبقي: "+money(bal)+" جنيه";
+ showPrt(h,t)}
+
 // ---- الأسعار ----
-function renderPrices(){$("plist").innerHTML=prices.map((p,i)=>`<div class="pr"><input value="${esc(p.name)}" onchange="prices[${i}].name=this.value;dirty.add(${p.id})"><input type="number" inputmode="decimal" value="${p.price}" onchange="prices[${i}].price=+this.value;dirty.add(${p.id})"><select style="flex:1;padding:14px 4px" onchange="prices[${i}].unit=this.value;dirty.add(${p.id})"><option value="kg" ${p.unit=="kg"?"selected":""}>كيلو</option><option value="pc" ${p.unit=="pc"?"selected":""}>قطعة</option></select><button class="x" onclick="delPrice(${i})">✕</button></div>`).join("")}
-function addPrice(){const p={id:Date.now(),name:"صنف جديد",price:0,unit:"kg"};prices.push(p);dirty.add(p.id);renderPrices()}
+function renderPrices(){$("cats").innerHTML=[...new Set(prices.map(p=>p.category).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join("");$("plist").innerHTML=prices.map((p,i)=>`<div class="pr"><input value="${esc(p.name)}" onchange="prices[${i}].name=this.value;dirty.add(${p.id})"><input class="cat" list="cats" placeholder="القسم (مثال: النواعم)" value="${esc(p.category)}" onchange="prices[${i}].category=this.value.trim();dirty.add(${p.id})"><input type="number" inputmode="decimal" value="${p.price}" onchange="prices[${i}].price=+this.value;dirty.add(${p.id})"><select style="flex:1;padding:14px 4px" onchange="prices[${i}].unit=this.value;dirty.add(${p.id})"><option value="kg" ${p.unit=="kg"?"selected":""}>كيلو</option><option value="pc" ${p.unit=="pc"?"selected":""}>قطعة</option></select><button class="x" onclick="delPrice(${i})">✕</button></div>`).join("")}
+function addPrice(){const p={id:Date.now(),name:"صنف جديد",price:0,unit:"kg",category:""};prices.push(p);dirty.add(p.id);renderPrices()}
 function delPrice(i){if(!confirm("حذف الصنف؟ الطلبات القديمة مش هتتأثر"))return;const p=prices.splice(i,1)[0];dirty.delete(p.id);st("sl_prod",prices);enq({a:"prodel",id:p.id});renderPrices()}
-function savePrices(){prices.forEach((p,i)=>{if(dirty.has(p.id))enq({a:"prod",id:p.id,p:{name:p.name,price:p.price,unit:p.unit,sort:i}})});dirty.clear();st("sl_prod",prices);alert("تم حفظ الأسعار");fillItems()}
-function saveCfg(){cfg={seller:$("seller").value.trim()};st("sl_cfg",cfg);sync(true)}
+function savePrices(){prices.forEach((p,i)=>{if(dirty.has(p.id))enq({a:"prod",id:p.id,p:{name:p.name,price:p.price,unit:p.unit,category:p.category||"",sort:i}})});dirty.clear();st("sl_prod",prices);alert("تم حفظ الأسعار");fillItems()}
+function saveCfg(){cfg={seller:$("seller").value.trim(),contact:$("contact").value.trim()};st("sl_cfg",cfg);sync(true)}
 
 // ---- المزامنة مع قاعدة البيانات ----
 const pend=id=>ld("sl_q",[]).some(x=>x.id==id);
@@ -225,11 +254,11 @@ async function sync(manual){const say=m=>{$("syncstat").textContent=m;$("syncsta
   const g=t=>fetch(SB+t,{headers:H}).then(r=>{if(!r.ok)throw 0;return r.json()});
   const [o,p,y,dd,bb]=await Promise.all([g("orders?select=*&deleted_at=is.null&order=id.desc&limit=2000"),g("products?select=*&deleted_at=is.null&order=sort,id"),g("payments?select=*&deleted_at=is.null&order=id.desc&limit=5000"),g("debts?select=*&deleted_at=is.null&order=id.desc&limit=5000"),g("purchases?select=*&deleted_at=is.null&order=id")]);
   if(!ld("sl_q",[]).length){orders=o.map(fromRow);st("sl_orders",orders);pays=y.map(r=>({...r,amount:+r.amount}));st("sl_pay",pays);debts=dd.map(r=>({...r,amount:+r.amount}));st("sl_debts",debts);buys=bb;st("sl_buys",buys);
-   if($("s3").classList.contains("hide")&&p.length){prices=p.map(r=>({id:r.id,name:r.name,price:+r.price,unit:r.unit}));st("sl_prod",prices)}}
+   if($("s3").classList.contains("hide")&&p.length){prices=p.map(r=>({id:r.id,name:r.name,price:+r.price,unit:r.unit,category:r.category||""}));st("sl_prod",prices)}}
   say("✓ متحدّث "+hm())}
  catch(e){say("⏳ مفيش نت أو فيه مشكلة، "+ld("sl_q",[]).length+" تعديل مستني الإرسال")}
  busy=0;rerender()}
-$("seller").value=cfg.seller||"";
+$("seller").value=cfg.seller||"";$("contact").value=cfg.contact||"01070675060";
 addEventListener("online",()=>sync());setInterval(()=>{if(!document.hidden)sync()},30000);
 fillItems();renderLines();sync();
 </script>
