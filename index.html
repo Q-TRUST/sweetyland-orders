@@ -356,6 +356,7 @@ function renderRecs(){const q=nzn(($("recq")||{}).value||"");const L=recs.filter
 let rcAddOpen=false;
 function goRec(id){tab(8);openRec(id)}
 function closeRec(){rc=null;$("rced").classList.add("hide");$("recl").classList.remove("hide");renderRecs();scrollTo(0,0)}
+function dupRec(id){const r=recs.find(x=>x.id==id);if(!r)return;rc={id:Date.now(),name:"",product_id:null,yield:r.yield,sale_unit:"kg",sale_price:0,lines:JSON.parse(JSON.stringify(r.lines||[]))};rcAddOpen=false;renderRc();$("recl").classList.add("hide");$("rced").classList.remove("hide");scrollTo(0,0);setTimeout(()=>{const e=$("rprod");if(e)e.focus()},50)}
 function openRec(id){const r=id&&recs.find(x=>x.id==id);rc=r?JSON.parse(JSON.stringify(r)):{id:Date.now(),name:"",product_id:null,yield:1,sale_unit:"kg",sale_price:0,lines:[]};rcAddOpen=false;renderRc();$("recl").classList.add("hide");$("rced").classList.remove("hide");scrollTo(0,0)}
 function rcPick(v){v=(v||"").trim();if(!v){return}let p=prices.find(x=>nzn(x.name)==nzn(v));
  if(!p){if(!confirm("«"+v+"» مش موجود في الأسعار والمنيو. تضيفه كصنف جديد (بدون سعر لحد ما تحدده)؟")){renderRc();return}
@@ -368,7 +369,7 @@ function renderRc(){const p=prodOf(rc),lk=!!p,ex=recs.some(x=>x.id==rc.id);$("rc
 <div class="line"><b>بنود الوصفة</b></div>${lineTable(rc,true)}
 ${rcAddOpen?`<div class="card" style="margin:10px 0;background:#fdf6fa"><div class="line"><b>إضافة بند للوصفة</b><button class="x" onclick="rcAddOpen=false;renderRc()">✕</button></div><div class="frm c3 add"><select id="rm">${mats.map(m=>`<option value="${m.id}">${esc(m.name)} — ${f2(m.price)} ج/${m.unit=="kg"?"كجم":uq(m.unit)}</option>`).join("")}</select> <input id="rq" type="number" inputmode="decimal" placeholder="الكمية (جرام / عدد)"><button class="btn mint" onclick="rcAdd()">＋ أضف خامة</button></div> <div class="frm c3 add"><input id="mname" placeholder="بند يدوي (مثال: تزيين)"><input id="mamt" type="number" inputmode="decimal" placeholder="المبلغ بالجنيه"><button class="btn mint" onclick="rcManual()">＋ بند يدوي</button></div> </div>`:`<button class="btn mint" style="margin-top:10px" onclick="rcAddOpen=true;renderRc()">＋ إضافة خامة أو بند</button>`}
 <div id="rctot">${recSum(rc)}</div>
-<div class="row" style="margin-top:10px"><button class="btn" onclick="rcSave()">💾 حفظ الوصفة</button>${ex?`<button class="btn grey" onclick="delRec(${rc.id})">🗑 حذف</button>`:""}<button class="btn grey" onclick="closeRec()">رجوع</button></div>`}
+<div class="row" style="margin-top:10px"><button class="btn" onclick="rcSave()">💾 حفظ الوصفة</button>${ex?`<button class="btn grey" onclick="dupRec(${rc.id})">📄 تكرار الوصفة</button><button class="btn grey" onclick="delRec(${rc.id})">🗑 حذف</button>`:""}<button class="btn grey" onclick="closeRec()">رجوع</button></div>`}
 function rcTot(){$("rctot").innerHTML=recSum(rc);const t=$("rced").querySelectorAll("tfoot td");if(t[1])t[1].textContent=money(recTotal(rc))}
 function rcManual(){const n=$("mname").value.trim(),a=parseFloat($("mamt").value);if(!n||!(a>=0)){alert("اكتب اسم البند والمبلغ");return}rc.lines.push({manual:true,name:n,amount:a});rcAddOpen=false;renderRc()}
 function rcAdd(){const q=parseFloat($("rq").value),m=$("rm").value;if(!m||!(q>0)){alert("اختار خامة واكتب الكمية");return}rc.lines.push({mid:+m,qty:q});rcAddOpen=false;renderRc()}
@@ -486,7 +487,7 @@ async function sync(manual){const say=m=>{$("syncstat").textContent=m;$("syncsta
  busy=0;rerender()}
 $("seller").value=cfg.seller||"";$("contact").value=cfg.contact||"01070675060";
 addEventListener("online",()=>sync());setInterval(()=>{if(!document.hidden)sync()},30000);
-const APP_V="v2026.12.13-r14";$("ver").textContent=APP_V;
+const APP_V="v2026.12.13-r15";$("ver").textContent=APP_V;
 async function chkVer(m){try{const t=await fetch(location.pathname+"?_="+Date.now(),{cache:"no-store"}).then(r=>r.text());const v=(t.match(/APP_V="([^"]+)"/)||[])[1];if(v&&v!=APP_V){$("updbar").classList.remove("hide");if(m)location.reload()}else if(m)alert("أنت على آخر نسخة: "+APP_V)}catch(e){}}
 setTimeout(chkVer,3000);setInterval(()=>{if(!document.hidden)chkVer()},120000);
 applyRecPrices();buildNav();fillItems();renderLines();setDT();sync();
