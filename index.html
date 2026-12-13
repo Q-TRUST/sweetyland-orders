@@ -45,7 +45,7 @@ label{display:block;margin:8px 0 4px;font-size:15px}
 .g{flex:1;position:relative}.g>button{width:100%}
 .dd{position:absolute;top:100%;right:0;min-width:150px;margin-top:4px;background:#fff;border-radius:12px;box-shadow:0 4px 14px #0003;z-index:20;padding:4px}.dd.l{right:auto;left:0}
 .dd button{width:100%;margin:2px 0;font-size:15px;padding:12px;text-align:right;border:0;border-radius:10px;background:#fff;color:var(--ink)}.dd button.on{background:var(--pink);font-weight:bold}
-.ph{display:none}.frm .f{display:block}.frm.add>*{margin-top:6px}
+.chip{border:0;border-radius:20px;padding:8px 12px;font-size:13px;background:#eee;color:var(--ink)}.chip.on{background:var(--pink2);color:#fff}.ph{display:none}.frm .f{display:block}.frm.add>*{margin-top:6px}
 section.hide{display:none!important}
 @media(min-width:900px){
  body{font-size:14px}
@@ -98,7 +98,7 @@ section.hide{display:none!important}
 </section>
 
 <section id="s2" class="hide">
-<div class="card"><select id="filt" onchange="renderOrders()"><option value="today">طلبات اليوم</option><option value="unpaid">لسه ما اتحصّلتش</option><option value="all">كل الطلبات</option></select>
+<div class="card"><div id="chips" style="display:flex;flex-wrap:wrap;gap:6px"></div>
 <button class="btn mint" onclick="sync(true)">🔄 تحديث</button><div class="muted" id="syncstat2" style="margin-top:6px"></div>
 <div class="total" id="daytotal"></div></div>
 <div id="orders"></div>
@@ -206,8 +206,11 @@ function saveOrder(){const name=$("cust").value.trim();
 
 // ---- الطلبات ----
 const STS=[["done","✅ تم التنفيذ"],["deliv","🚚 تم التسليم"],["coll","💰 تم التحصيل"]];
-function renderOrders(){const f=$("filt").value;
- const t=orders.filter(o=>f=="all"||(f=="today"?o.date==today():!o.coll)).sort((a,b)=>b.id-a.id);
+let ofilt="open";
+const OF=[["open","مفتوحة",o=>!(o.done&&o.deliv&&o.coll)],["closed","مكتملة",o=>o.done&&o.deliv&&o.coll],["all","الكل",o=>1],["nd","لم يُنفّذ",o=>!o.done],["nl","لم يُسلَّم",o=>!o.deliv],["nc","لم يُحصَّل",o=>!o.coll]];
+function renderOrders(){const f=ofilt;
+ $("chips").innerHTML=OF.map(([k,l,fn])=>`<button class="chip ${k==f?"on":""}" onclick="ofilt='${k}';renderOrders()">${l} (${orders.filter(fn).length})</button>`).join("");
+ const t=orders.filter(OF.find(x=>x[0]==f)[2]).sort((a,b)=>b.id-a.id);
  $("daytotal").textContent=`عدد الطلبات: ${t.length} — ${money(t.reduce((s,o)=>s+o.total,0))} جنيه`;
  $("orders").innerHTML=t.map(o=>{
   return `<div class="card"><div class="line"><b>${esc(o.customer)}</b><span class="muted">${esc(o.date)} ${esc(o.time)} ${pend(o.id)?"⏳":"✓"}</span></div>${o.seller?`<div class="muted">البائع: ${esc(o.seller)}</div>`:""}${(o.lines||[]).map(l=>`<div class="muted">${esc(l.name)}: ${l.qty} ${uq(l.unit)} × ${l.price} = ${money(lineTotal(l))}</div>`).join("")}<div class="total">${money(o.total)} جنيه</div><div class="sts">${STS.map(([k,l])=>`<button class="st ${o[k]?"on":""}" onclick="setSt(${o.id},'${k}')">${l}${o[k]?`<small>${esc(String(o[k]).slice(5))}</small>`:""}</button>`).join("")}</div><div class="row" style="margin-top:8px"><button class="btn sm" onclick="editOrder(${o.id})">✏️ تعديل</button><button class="btn sm grey" onclick="delOrder(${o.id})">🗑 حذف</button></div></div>`}).join("")||'<div class="card muted">مفيش طلبات</div>'}
