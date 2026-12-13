@@ -203,19 +203,19 @@ function delBuy(id){if(!confirm("حذف البند؟"))return;buys=buys.filter(x
 let prtText="",prtDoc=[],prtName="";
 function showPrt(html,text,doc,name){$("prtbody").innerHTML=html;prtText=text;prtDoc=doc;prtName=name;$("prt").classList.remove("hide")}
 const logoImg=new Image();logoImg.src=document.querySelector(".hi").src;
-function drawDoc(doc){const PW=1240,PH=1754,MX=90,pages=[];let c,x,y;
- const np=()=>{c=document.createElement("canvas");c.width=PW;c.height=PH;x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,PW,PH);x.direction="rtl";x.textBaseline="middle";pages.push(c);y=90};
- const F=(z,b)=>x.font=(b?"bold ":"")+z+"px Tahoma,Arial,sans-serif",need=h=>{if(y+h>PH-100)np()};
+function drawDoc(doc,k=1){const PW=1240,PH=1754,LW=PW/k,LH=PH/k,MX=90,pages=[];let c,x,y;
+ const np=()=>{c=document.createElement("canvas");c.width=PW;c.height=PH;x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,PW,PH);x.setTransform(k,0,0,k,0,0);x.direction="rtl";x.textBaseline="middle";pages.push(c);y=90};
+ const F=(z,b)=>x.font=(b?"bold ":"")+z+"px Tahoma,Arial,sans-serif",need=h=>{if(y+h>LH-100)np()};
  const fit=(t,w)=>{t=String(t);while(x.measureText(t).width>w-16&&t.length>2)t=t.slice(0,-2)+"…";return t};
  np();
  doc.forEach(it=>{
-  if(it.t=="logo"){need(240);x.save();x.beginPath();x.arc(PW/2,y+85,85,0,7);x.clip();try{x.drawImage(logoImg,PW/2-85,y,170,170)}catch(e){}x.restore();y+=200}
-  else if(it.t=="title"){F(56,1);x.fillStyle="#e8749f";x.textAlign="center";x.fillText(it.s,PW/2,y+30);y+=84}
-  else if(it.t=="sub"){F(32);x.fillStyle="#333";x.textAlign="center";x.fillText(it.s,PW/2,y+20);y+=56}
-  else if(it.t=="h2"){need(140);F(42,1);x.fillStyle="#e8749f";x.textAlign="right";x.fillText(it.s,PW-MX,y+40);x.strokeStyle="#f8c8dc";x.lineWidth=4;x.beginPath();x.moveTo(MX,y+72);x.lineTo(PW-MX,y+72);x.stroke();y+=96}
-  else if(it.t=="row"){need(62);x.fillStyle="#222";F(33);x.textAlign="right";x.fillText(fit(it.r,820),PW-MX,y+24);F(33,1);x.textAlign="left";x.fillText(it.l,MX,y+24);x.strokeStyle="#ddd";x.lineWidth=2;x.setLineDash([3,6]);x.beginPath();x.moveTo(MX,y+52);x.lineTo(PW-MX,y+52);x.stroke();x.setLineDash([]);y+=62}
-  else if(it.t=="table"){const W=[190,330,180,180,180];[it.head,...it.rows].forEach((r,ri)=>{need(60);let right=PW-MX;const hd=ri==0||r.tot;r.cells.forEach((v,i)=>{const w=W[i],l=right-w;x.fillStyle=ri==0?"#f8c8dc":r.tot?"#fdeaf2":"#fff";x.fillRect(l,y,w,56);x.strokeStyle="#ccc";x.lineWidth=2;x.strokeRect(l,y,w,56);x.fillStyle="#222";F(28,hd);x.textAlign="center";x.fillText(fit(v,w),l+w/2,y+28);right=l});y+=56});y+=20}
-  else if(it.t=="foot"){need(150);y+=20;x.strokeStyle="#f8c8dc";x.lineWidth=4;x.beginPath();x.moveTo(MX,y);x.lineTo(PW-MX,y);x.stroke();y+=50;F(36,1);x.fillStyle="#333";x.textAlign="center";x.fillText(it.s,PW/2,y);y+=60}
+  if(it.t=="logo"){need(240);x.save();x.beginPath();x.arc(LW/2,y+85,85,0,7);x.clip();try{x.drawImage(logoImg,LW/2-85,y,170,170)}catch(e){}x.restore();y+=200}
+  else if(it.t=="title"){F(56,1);x.fillStyle="#e8749f";x.textAlign="center";x.fillText(it.s,LW/2,y+30);y+=84}
+  else if(it.t=="sub"){F(32);x.fillStyle="#333";x.textAlign="center";x.fillText(it.s,LW/2,y+20);y+=56}
+  else if(it.t=="h2"){need(140);F(42,1);x.fillStyle="#e8749f";x.textAlign="right";x.fillText(it.s,LW-MX,y+40);x.strokeStyle="#f8c8dc";x.lineWidth=4;x.beginPath();x.moveTo(MX,y+72);x.lineTo(LW-MX,y+72);x.stroke();y+=96}
+  else if(it.t=="row"){need(62);x.fillStyle="#222";F(33);x.textAlign="right";x.fillText(fit(it.r,820),LW-MX,y+24);F(33,1);x.textAlign="left";x.fillText(it.l,MX,y+24);x.strokeStyle="#ddd";x.lineWidth=2;x.setLineDash([3,6]);x.beginPath();x.moveTo(MX,y+52);x.lineTo(LW-MX,y+52);x.stroke();x.setLineDash([]);y+=62}
+  else if(it.t=="table"){const W=[190,330,180,180,180];[it.head,...it.rows].forEach((r,ri)=>{need(60);let right=LW-MX;const hd=ri==0||r.tot;r.cells.forEach((v,i)=>{const w=W[i],l=right-w;x.fillStyle=ri==0?"#f8c8dc":r.tot?"#fdeaf2":"#fff";x.fillRect(l,y,w,56);x.strokeStyle="#ccc";x.lineWidth=2;x.strokeRect(l,y,w,56);x.fillStyle="#222";F(28,hd);x.textAlign="center";x.fillText(fit(v,w),l+w/2,y+28);right=l});y+=56});y+=20}
+  else if(it.t=="foot"){need(150);y+=20;x.strokeStyle="#f8c8dc";x.lineWidth=4;x.beginPath();x.moveTo(MX,y);x.lineTo(LW-MX,y);x.stroke();y+=50;F(36,1);x.fillStyle="#333";x.textAlign="center";x.fillText(it.s,LW/2,y);y+=60}
  });return pages}
 function pdfBlob(pages){const enc=new TextEncoder(),parts=[],offs=[];let len=0;
  const push=b=>{const u=typeof b=="string"?enc.encode(b):b;parts.push(u);len+=u.length},N=pages.length;
@@ -228,8 +228,9 @@ function pdfBlob(pages){const enc=new TextEncoder(),parts=[],offs=[];let len=0;
   offs[im]=len;push(im+" 0 obj\n<< /Type /XObject /Subtype /Image /Width "+c.width+" /Height "+c.height+" /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+u.length+" >>\nstream\n");push(u);push("\nendstream\nendobj\n")});
  const M=3+3*N,xr=len;push("xref\n0 "+M+"\n0000000000 65535 f \n");for(let i=1;i<M;i++)push(String(offs[i]).padStart(10,"0")+" 00000 n \n");
  push("trailer\n<< /Size "+M+" /Root 1 0 R >>\nstartxref\n"+xr+"\n%%EOF");return new Blob(parts,{type:"application/pdf"})}
-async function sharePdf(){const f=new File([pdfBlob(drawDoc(prtDoc))],prtName+".pdf",{type:"application/pdf"});
- try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:prtName});return}}catch(e){if(e&&e.name=="AbortError")return}
+function fitDoc(d){let p=drawDoc(d,1);if(d.some(i=>i.t=="table"))return p;for(const k of [.9,.8,.7,.62])if(p.length>1){const q=drawDoc(d,k);if(q.length<p.length||k==.62)p=q;if(q.length==1)break}return p}
+async function sharePdf(){const f=new File([pdfBlob(fitDoc(prtDoc))],prtName+".pdf",{type:"application/pdf"});
+ try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e&&e.name=="AbortError")return}
  const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;a.click();alert("الجهاز ده مش بيدعم المشاركة المباشرة، الملف اتحمّل، ابعته من التحميلات")}
 function copyPrt(){(navigator.clipboard?navigator.clipboard.writeText(prtText):Promise.reject()).then(()=>alert("اتنسخ، الصقه في واتساب")).catch(()=>alert("النسخ مش متاح هنا، استخدم الطباعة / PDF"))}
 function menuPdf(){const g={};prices.forEach(p=>{const c=p.category||"أصناف أخرى";(g[c]=g[c]||[]).push(p)});
