@@ -76,6 +76,12 @@ section.hide{display:none!important}
  #s2>.card:first-child{display:flex;flex-wrap:wrap;align-items:center;gap:10px}#s2>.card:first-child select{width:auto;min-width:190px}#s2>.card:first-child .btn{margin:0}#s2>.card:first-child .total{margin:0;flex:1}
  #s1{display:grid;grid-template-columns:1fr 1fr;align-items:start}#s1 .card:nth-child(3){grid-column:2;grid-row:1/3}
 }
+.rc .rh{display:flex;align-items:center;gap:12px;cursor:pointer}.rc .rh>div:first-child{flex:1}.rc .rv{text-align:center}.rc.open{border:2px solid var(--pink2)}
+.rb{margin-top:12px}.ry{background:#fff4d6;border-radius:12px;padding:10px;text-align:center;font-size:17px;margin-bottom:10px}
+.rt{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}.rt th{background:var(--pink);padding:8px;font-size:13px}.rt td{padding:7px 8px;text-align:center;border-bottom:1px solid #eee}.rt td:first-child,.rt th:first-child{text-align:right}.rt tfoot td{font-weight:bold;background:#faf6f8}.rt input{width:80px;padding:6px;text-align:center}
+.rsum{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.rsum>div{background:var(--mint);border-radius:12px;padding:10px;text-align:center}.rsum small{display:block;font-size:12px;color:#6d5a64}.rsum b{font-size:18px}.rsum .neg{background:#ffd9d9}
+.ry2 input{background:#fff4d6;font-weight:bold}
+@media(min-width:900px){.rsum{grid-template-columns:repeat(4,1fr)}#reclist{display:block!important;max-width:900px;margin-inline:auto}#reclist .card{margin:8px 0}.rt input{width:90px}}
 </style>
 </head>
 <body>
@@ -137,7 +143,7 @@ section.hide{display:none!important}
 </section>
 
 <section id="s8" class="hide">
-<div class="card"><button class="btn" onclick="openRec()">＋ وصفة جديدة</button></div>
+<div class="card"><div class="row"><input id="recq" placeholder="🔍 ابحث عن وصفة" oninput="renderRecs()"><button class="btn" onclick="openRec()">＋ وصفة جديدة</button></div></div>
 <div class="card hide" id="rced"></div>
 <div id="reclist"></div>
 </section>
@@ -312,35 +318,47 @@ const lineCost=l=>{if(l.manual)return +l.amount||0;const m=matById(l.mid);return
 const lineName=l=>l.manual?l.name:(matById(l.mid)?matById(l.mid).name:"خامة محذوفة");
 const lineSub=l=>l.manual?"بند يدوي = "+money(l.amount):`${l.qty} ${matById(l.mid)?qu(matById(l.mid)):""} = ${money(lineCost(l))}`;
 const recTotal=r=>(r.lines||[]).reduce((s,l)=>s+lineCost(l),0),recCost=r=>recTotal(r)/(r.yield>0?r.yield:1);
-const kgU=r=>(r.sale_unit||"kg")=="kg",unitCost=r=>recCost(r)*(kgU(r)?1000:1),salePr=r=>(+r.sale_price>0?+r.sale_price:((prices.find(p=>p.id==r.product_id)||{}).price||0)),yl=r=>kgU(r)?"جرام":(UL[r.sale_unit]||r.sale_unit),ul=r=>kgU(r)?"كيلو":(UL[r.sale_unit]||r.sale_unit);
+const prodOf=r=>prices.find(p=>p.id==r.product_id),su=r=>{const p=prodOf(r);return p?p.unit:(r.sale_unit||"kg")},kgU=r=>su(r)=="kg",unitCost=r=>recCost(r)*(kgU(r)?1000:1),salePr=r=>{const p=prodOf(r);return p?+p.price:(+r.sale_price||0)},rName=r=>{const p=prodOf(r);return p?p.name:r.name};
+const yl=r=>kgU(r)?"جرام":(UL[su(r)]||su(r)),ul=r=>kgU(r)?"كيلو":(UL[su(r)]||su(r));
 const f3=n=>(Math.round(n*1000)/1000).toFixed(3),f2=n=>(Math.round(n*100)/100).toFixed(2);
-const recSum=r=>{const t=recTotal(r),c=unitCost(r),sp=salePr(r),pf=sp-c;return `<div class="total">التكلفة الكلية: ${money(t)} ج — الكمية المنتجة: ${r.yield} ${yl(r)}<br>تكلفة ال${ul(r)}: ${money(c)} ج${sp?` — سعر البيع ${money(sp)} — الربح ${money(pf)} (${c?Math.round(pf/c*100):0}%)`:""}</div>`};
+const recSum=r=>{const t=recTotal(r),c=unitCost(r),sp=salePr(r),pf=sp-c;return `<div class="rsum"><div><small>التكلفة الكلية</small><b>${money(t)} ج</b></div><div><small>تكلفة ال${ul(r)}</small><b>${money(c)} ج</b></div><div><small>سعر بيع ال${ul(r)}</small><b>${sp?money(sp)+" ج":"—"}</b></div><div class="${pf<0?"neg":""}"><small>الربح ونسبته</small><b>${sp?money(pf)+" ج ("+(c?Math.round(pf/c*100):0)+"%)":"—"}</b></div></div>`};
+const lineRow=(l,i,ed)=>{const m=l.manual?null:matById(l.mid);const nm=esc(lineName(l));
+ if(ed)return `<tr><td>${nm}</td><td>${l.manual?"بند يدوي":`<input type="number" inputmode="decimal" value="${l.qty}" onchange="rc.lines[${i}].qty=+this.value;rcTot()"> ${m?qu(m):""}`}</td><td>${l.manual?"—":f3(m?upr(m):0)}</td><td>${l.manual?`<input type="number" inputmode="decimal" value="${l.amount}" onchange="rc.lines[${i}].amount=+this.value;rcTot()">`:money(lineCost(l))}</td><td><button class="x" onclick="rc.lines.splice(${i},1);renderRc()">✕</button></td></tr>`;
+ return `<tr><td>${nm}</td><td>${l.manual?"بند يدوي":l.qty+" "+(m?qu(m):"")}</td><td>${l.manual?"—":f3(m?upr(m):0)}</td><td>${money(lineCost(l))}</td></tr>`};
+const lineTable=(r,ed)=>`<table class="rt"><thead><tr><th>الخامة</th><th>الكمية</th><th>سعر الوحدة</th><th>التكلفة</th>${ed?"<th></th>":""}</tr></thead><tbody>${(r.lines||[]).map((l,i)=>lineRow(l,i,ed)).join("")}</tbody><tfoot><tr><td colspan="3">الإجمالي</td><td>${money(recTotal(r))}</td>${ed?"<td></td>":""}</tr></tfoot></table>`;
 const mUnitOpts=u=>[...new Set(["kg","cnt",...mats.map(m=>m.unit)])].map(k=>`<option value="${esc(k)}" ${k==u?"selected":""}>${esc(UL[k]||k)}</option>`).join("");
 function saveMat(m){st("sl_mats",mats);enq({a:"mat",id:m.id,p:{name:m.name,unit:m.unit,price:m.price}})}
-function renderMats(){$("matlist").innerHTML='<div class="ph m"><span>الخامة</span><span>السعر</span><span>الوحدة</span><span>سعر الجرام / العدد</span><span></span></div>'+mats.slice().sort((a,b)=>nzn(a.name).localeCompare(nzn(b.name),"ar")).map(m=>`<div class="pr m"><input value="${esc(m.name)}" onchange="setMat(${m.id},'name',this.value)"><input type="number" inputmode="decimal" value="${f2(m.price)}" style="text-align:center" onchange="setMat(${m.id},'price',+this.value)"><select style="flex:1;padding:14px 4px" onchange="setMat(${m.id},'unit',this.value)">${mUnitOpts(m.unit)}</select><span class="gp"><b>${f3(upr(m))}</b> ${m.unit=="kg"?"ج/جم":"ج/"+(UL[m.unit]||m.unit)}</span><button class="x" onclick="delMat(${m.id})">✕</button></div>`).join("")||'<span class="muted">لسه مفيش خامات</span>'}
+function renderMats(){$("matlist").innerHTML='<div class="ph m"><span>الخامة</span><span>السعر</span><span>الوحدة</span><span>سعر الجرام / العدد</span><span></span></div>'+mats.slice().sort((a,b)=>nzn(a.name).localeCompare(nzn(b.name),"ar")).map(m=>`<div class="pr m"><input value="${esc(m.name)}" onchange="setMat(${m.id},'name',this.value)"><input type="number" inputmode="decimal" value="${f2(m.price)}" style="text-align:center" onchange="setMat(${m.id},'price',+this.value)"><select style="flex:1;padding:14px 4px" onchange="setMat(${m.id},'unit',this.value)">${mUnitOpts(m.unit)}</select><input readonly tabindex="-1" value="${f3(upr(m))}" style="text-align:center"><button class="x" onclick="delMat(${m.id})">✕</button></div>`).join("")||'<span class="muted">لسه مفيش خامات</span>'}
 function setMat(id,k,v){const m=matById(id);m[k]=v;saveMat(m)}
 function addMat(){const n=$("mn").value.trim(),pr=parseFloat($("mp").value);if(!n||!(pr>=0)){alert("اكتب اسم الخامة وسعرها");return}
  const m={id:Date.now(),name:n,unit:$("mu").value,price:pr};mats.push(m);saveMat(m);$("mn").value="";$("mp").value="";renderMats()}
 function delMat(id){if(!confirm("حذف الخامة؟ الوصفات اللي بتستخدمها هتحسبها صفر"))return;mats=mats.filter(m=>m.id!=id);st("sl_mats",mats);enq({a:"matdel",id});renderMats()}
-function renderRecs(){$("reclist").innerHTML=recs.slice().sort((a,b)=>nzn(a.name).localeCompare(nzn(b.name),"ar")).map(r=>{
- return `<div class="card"><div class="line"><b>${esc(r.name)}</b><b>${money(unitCost(r))} ج / ${ul(r)}</b></div><div class="muted">بتنتج ${r.yield} ${yl(r)}</div>${recSum(r)}<details><summary class="muted">البنود (${(r.lines||[]).length})</summary>${(r.lines||[]).map(l=>`<div class="muted">${esc(lineName(l))}: ${esc(lineSub(l))}</div>`).join("")}</details><div class="row" style="margin-top:8px"><button class="btn sm" onclick="openRec(${r.id})">✏️ تعديل</button><button class="btn sm grey" onclick="delRec(${r.id})">🗑 حذف</button></div></div>`}).join("")||'<div class="card muted">لسه مفيش وصفات</div>'}
-function openRec(id){const r=id&&recs.find(x=>x.id==id);rc=r?JSON.parse(JSON.stringify(r)):{id:Date.now(),name:"",product_id:null,yield:1,sale_unit:"kg",sale_price:0,lines:[]};renderRc();$("rced").classList.remove("hide")}
-function renderRc(){$("rced").innerHTML=`<div class="frm c3"><div class="f"><label>اسم الوصفة / المنتج</label><input value="${esc(rc.name)}" oninput="rc.name=this.value"></div>
-<div class="f"><label>مرتبطة بصنف في الأسعار (اختياري)</label><select onchange="rc.product_id=this.value?+this.value:null"><option value="">— بدون —</option>${prices.map(p=>`<option value="${p.id}" ${p.id==rc.product_id?"selected":""}>${esc(p.name)}</option>`).join("")}</select></div>
-<div class="f"><label>وحدة البيع</label><select onchange="rc.sale_unit=this.value;renderRc()">${[...new Set(["kg","pc","cup",...prices.map(x=>x.unit)])].map(k=>`<option value="${esc(k)}" ${k==(rc.sale_unit||"kg")?"selected":""}>${esc(UL[k]||k)}</option>`).join("")}</select></div>
-<div class="f"><label>⭐ الكمية المنتجة (${yl(rc)})</label><input type="number" inputmode="decimal" value="${rc.yield}" oninput="rc.yield=+this.value;rcTot()"></div>
-<div class="f"><label>سعر بيع ال${ul(rc)}</label><input type="number" inputmode="decimal" value="${rc.sale_price||0}" oninput="rc.sale_price=+this.value;rcTot()"></div></div>
-<div class="line"><b>الخامات</b></div>${rc.lines.map((l,i)=>{return `<div class="line"><div><b>${esc(lineName(l))}</b><div class="muted">${esc(lineSub(l))}</div></div><button class="x" onclick="rc.lines.splice(${i},1);renderRc()">✕</button></div>`}).join("")}
-<div class="frm c3 add"><select id="rm">${mats.map(m=>`<option value="${m.id}">${esc(m.name)} — ${m.price} ج/${m.unit=="kg"?"كجم":uq(m.unit)}</option>`).join("")}</select>
+let recOpen=null;
+function togRec(id){recOpen=recOpen==id?null:id;renderRecs()}
+function renderRecs(){const q=nzn(($("recq")||{}).value||"");const L=recs.filter(r=>!q||nzn(rName(r)).includes(q)).sort((a,b)=>nzn(rName(a)).localeCompare(nzn(rName(b)),"ar"));
+ $("reclist").innerHTML=L.map(r=>{const o=recOpen==r.id,p=prodOf(r);
+ return `<div class="card rc ${o?"open":""}"><div class="rh" onclick="togRec(${r.id})"><div><b>${esc(rName(r))}</b><div class="muted">⭐ بتنتج ${r.yield} ${yl(r)}${p?"":" · غير مرتبطة بالأسعار"}</div></div><div class="rv"><b>${money(unitCost(r))} ج</b><div class="muted">تكلفة ال${ul(r)}</div></div><span>${o?"▴":"▾"}</span></div>
+ ${o?`<div class="rb"><div class="ry">⭐ الكمية المنتجة: <b>${r.yield} ${yl(r)}</b></div>${lineTable(r,false)}${recSum(r)}<div class="row" style="margin-top:10px"><button class="btn sm" onclick="openRec(${r.id})">✏️ تعديل</button><button class="btn sm grey" onclick="delRec(${r.id})">🗑 حذف</button></div></div>`:""}</div>`}).join("")||'<div class="card muted">مفيش وصفات</div>'}
+function openRec(id){const r=id&&recs.find(x=>x.id==id);rc=r?JSON.parse(JSON.stringify(r)):{id:Date.now(),name:"",product_id:null,yield:1,sale_unit:"kg",sale_price:0,lines:[]};renderRc();$("rced").classList.remove("hide");$("rced").scrollIntoView({behavior:"smooth"})}
+function rcProd(v){rc.product_id=v?+v:null;const p=prodOf(rc);if(p){rc.name=p.name;rc.sale_unit=p.unit;rc.sale_price=p.price}renderRc()}
+function rcToPrices(){if(!rc.name.trim()){alert("اكتب اسم الوصفة الأول");return}const p={id:Date.now(),name:rc.name.trim(),price:+rc.sale_price||0,unit:rc.sale_unit||"kg",category:""};prices.push(p);st("sl_prod",prices);enq({a:"prod",id:p.id,p:{name:p.name,price:p.price,unit:p.unit,category:"",sort:prices.length-1}});rc.product_id=p.id;fillItems();renderRc()}
+function renderRc(){const p=prodOf(rc),lk=!!p;$("rced").innerHTML=`<div class="frm c3"><div class="f"><label>الصنف في الأسعار (بيحدد الاسم والوحدة وسعر البيع)</label><select onchange="rcProd(this.value)"><option value="">— غير مرتبطة —</option>${prices.slice().sort((a,b)=>nzn(a.name).localeCompare(nzn(b.name),"ar")).map(x=>`<option value="${x.id}" ${x.id==rc.product_id?"selected":""}>${esc(x.name)}</option>`).join("")}</select></div>
+<div class="f"><label>اسم الوصفة</label><input value="${esc(rc.name)}" ${lk?"readonly":""} oninput="rc.name=this.value"></div>
+<div class="f ry2"><label>⭐ الكمية المنتجة (${yl(rc)})</label><input type="number" inputmode="decimal" value="${rc.yield}" oninput="rc.yield=+this.value;rcTot()"></div></div>
+<div class="frm c3"><div class="f"><label>وحدة البيع</label><select ${lk?"disabled":""} onchange="rc.sale_unit=this.value;renderRc()">${[...new Set(["kg","pc","cup",...prices.map(x=>x.unit)])].map(k=>`<option value="${esc(k)}" ${k==su(rc)?"selected":""}>${esc(UL[k]||k)}</option>`).join("")}</select></div>
+<div class="f"><label>سعر بيع ال${ul(rc)}</label><input type="number" inputmode="decimal" value="${salePr(rc)}" ${lk?"disabled":""} oninput="rc.sale_price=+this.value;rcTot()"></div>
+${lk?"<div></div>":'<button class="btn mint" onclick="rcToPrices()">＋ أضفها كصنف في الأسعار</button>'}</div>
+<div class="line"><b>بنود الوصفة</b></div>${lineTable(rc,true)}
+<div class="frm c3 add"><select id="rm">${mats.map(m=>`<option value="${m.id}">${esc(m.name)} — ${f2(m.price)} ج/${m.unit=="kg"?"كجم":uq(m.unit)}</option>`).join("")}</select>
 <input id="rq" type="number" inputmode="decimal" placeholder="الكمية (جرام / عدد)"><button class="btn mint" onclick="rcAdd()">＋ أضف خامة</button></div>
 <div class="frm c3 add"><input id="mname" placeholder="بند يدوي (مثال: تزيين)"><input id="mamt" type="number" inputmode="decimal" placeholder="المبلغ بالجنيه"><button class="btn mint" onclick="rcManual()">＋ بند يدوي</button></div>
 <div id="rctot">${recSum(rc)}</div>
-<button class="btn" onclick="rcSave()">💾 حفظ الوصفة</button><button class="btn grey" onclick="rc=null;$('rced').classList.add('hide')">إلغاء</button>`}
-function rcTot(){$("rctot").innerHTML=recSum(rc)}
+<div class="row" style="margin-top:10px"><button class="btn" onclick="rcSave()">💾 حفظ الوصفة</button><button class="btn grey" onclick="rc=null;$('rced').classList.add('hide')">إلغاء</button></div>`}
+function rcTot(){$("rctot").innerHTML=recSum(rc);const t=$("rced").querySelectorAll("tfoot td");if(t[1])t[1].textContent=money(recTotal(rc))}
 function rcManual(){const n=$("mname").value.trim(),a=parseFloat($("mamt").value);if(!n||!(a>=0)){alert("اكتب اسم البند والمبلغ");return}rc.lines.push({manual:true,name:n,amount:a});renderRc()}
 function rcAdd(){const q=parseFloat($("rq").value),m=$("rm").value;if(!m||!(q>0)){alert("اختار خامة واكتب الكمية");return}rc.lines.push({mid:+m,qty:q});renderRc()}
 function rcSave(){if(!rc.name.trim()||!rc.lines.length||!(rc.yield>0)){alert("اكتب الاسم وأضف خامة، وعدد الوحدات أكبر من صفر");return}
- const r={...rc,name:rc.name.trim()};recs=recs.some(x=>x.id==r.id)?recs.map(x=>x.id==r.id?r:x):[...recs,r];st("sl_recs",recs);enq({a:"rec",id:r.id,p:{name:r.name,product_id:r.product_id,yield:r.yield,lines:r.lines,sale_unit:r.sale_unit||"kg",sale_price:+r.sale_price||0}});rc=null;$("rced").classList.add("hide");renderRecs()}
+ const pp=prodOf(rc);const r={...rc,name:(pp?pp.name:rc.name).trim(),sale_unit:su(rc),sale_price:salePr(rc)};recs=recs.some(x=>x.id==r.id)?recs.map(x=>x.id==r.id?r:x):[...recs,r];recOpen=r.id;st("sl_recs",recs);enq({a:"rec",id:r.id,p:{name:r.name,product_id:r.product_id,yield:r.yield,lines:r.lines,sale_unit:r.sale_unit||"kg",sale_price:+r.sale_price||0}});rc=null;$("rced").classList.add("hide");renderRecs()}
 function delRec(id){if(!confirm("حذف الوصفة؟"))return;recs=recs.filter(r=>r.id!=id);st("sl_recs",recs);enq({a:"recdel",id});renderRecs()}
 // ---- الأسعار ----
 function renderPrices(){$("cats").innerHTML=[...new Set(prices.map(p=>p.category).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join("");$("plist").innerHTML='<div class="ph"><span>الصنف</span><span>القسم</span><span>السعر</span><span>الوحدة</span><span></span></div>'+prices.map((p,i)=>`<div class="pr"><input value="${esc(p.name)}" onchange="prices[${i}].name=this.value;dirty.add(${p.id})"><input class="cat" list="cats" placeholder="القسم (مثال: النواعم)" value="${esc(p.category)}" onchange="prices[${i}].category=this.value.trim();dirty.add(${p.id})"><input type="number" inputmode="decimal" value="${p.price}" onchange="prices[${i}].price=+this.value;dirty.add(${p.id})"><select style="flex:1;padding:14px 4px" onchange="setUnit(${i},this.value)">${unitOpts(p.unit)}</select><button class="x" onclick="delPrice(${i})">✕</button></div>`).join("")}
