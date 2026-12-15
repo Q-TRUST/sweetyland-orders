@@ -111,6 +111,8 @@ section.hide{display:none!important}
 <button class="btn mint" onclick="addLine()">＋ أضف الصنف</button>
 </div>
 <div class="card"><div id="lines"><span class="muted">لسه مفيش أصناف</span></div>
+<div class="line"><b>حساب الأوردر</b><b><span id="sub">0</span> ج</b></div>
+<label>خدمة التوصيل (اختياري — اكتب المبلغ بإيدك)</label><input id="dlv" type="number" inputmode="decimal" placeholder="0" oninput="renderLines()">
 <div class="total">الإجمالي: <span id="grand">0</span> جنيه</div>
 <button class="btn" onclick="saveOrder()" id="savebtn">💾 حفظ الطلب</button>
 <button class="btn grey hide" id="cancelEdit" onclick="resetForm()">إلغاء التعديل</button>
@@ -220,14 +222,15 @@ function addLine(){const p=prices[$("item").value],q=parseFloat($("qty").value);
  cur.push({name:p.name,unit:p.unit,price:p.price,qty:q});$("qty").value="";renderLines()}
 function renderLines(){const t=cur.reduce((s,l)=>s+lineTotal(l),0);
  $("lines").innerHTML=cur.length?cur.map((l,i)=>`<div class="line"><div><b>${esc(l.name)}</b><div class="muted">${l.qty} ${uq(l.unit)} × ${l.price}</div></div><div><b>${money(lineTotal(l))}</b> ج <button class="x" onclick="cur.splice(${i},1);renderLines()">✕</button></div></div>`).join(""):'<span class="muted">لسه مفيش أصناف</span>';
- $("grand").textContent=money(t)}
+ const dv=Math.max(0,parseFloat($("dlv").value)||0);$("sub").textContent=money(t);$("grand").textContent=money(t+dv)}
 function setDT(d,t){$("odate").value=d||today();$("otime").value=/^\d\d:\d\d$/.test(t||"")?t:hm()}
-function resetForm(){setDT();cur=[];editId=null;$("cust").value="";$("savebtn").textContent="💾 حفظ الطلب";$("cancelEdit").classList.add("hide");renderLines()}
+function resetForm(){setDT();cur=[];editId=null;$("dlv").value="";$("cust").value="";$("savebtn").textContent="💾 حفظ الطلب";$("cancelEdit").classList.add("hide");renderLines()}
 function saveOrder(){const name=$("cust").value.trim();
  if(!name){alert("اكتب اسم العميل");return}
  if(!cur.length){alert("أضف صنف على الأقل");return}
  const old=editId&&orders.find(x=>x.id==editId)||{};
- const o={done:"",deliv:"",coll:"",...old,id:editId||Date.now(),date:$("odate").value||today(),time:$("otime").value||hm(),customer:name,lines:cur,total:cur.reduce((s,l)=>s+lineTotal(l),0),seller:cfg.seller||old.seller||"",items:cur.map(l=>l.name+" "+l.qty+uq(l.unit)+" = "+lineTotal(l)).join(" | ")};
+ const dv=Math.max(0,parseFloat($("dlv").value)||0),AL=dv>0?[...cur,{name:"خدمة توصيل",svc:1,unit:"",price:dv,qty:1}]:cur;
+ const o={done:"",deliv:"",coll:"",...old,id:editId||Date.now(),date:$("odate").value||today(),time:$("otime").value||hm(),customer:name,lines:AL,total:AL.reduce((s,l)=>s+lineTotal(l),0),seller:cfg.seller||old.seller||"",items:AL.map(l=>l.svc?l.name+" = "+lineTotal(l):l.name+" "+l.qty+uq(l.unit)+" = "+lineTotal(l)).join(" | ")};
  orders=editId?orders.map(x=>x.id==editId?o:x):[...orders,o];
  st("sl_orders",orders);enq({a:"up",id:o.id,o});resetForm();tab(2)}
 
@@ -241,10 +244,10 @@ function renderOrders(){const f=ofilt;
  const t=orders.filter(OF.find(x=>x[0]==f)[2]).sort((a,b)=>String(a.date).localeCompare(String(b.date))||tk(a).localeCompare(tk(b))||a.id-b.id);
  $("daytotal").textContent=`عدد الطلبات: ${t.length} — ${money(t.reduce((s,o)=>s+o.total,0))} جنيه`;
  $("orders").innerHTML=t.map(o=>{
-  return `<div class="card"><div class="line"><b>${esc(o.customer)}</b><span class="muted">${esc(o.date)} ${esc(o.time)} ${pend(o.id)?"⏳":"✓"}</span></div>${o.seller?`<div class="muted">البائع: ${esc(o.seller)}</div>`:""}${(o.lines||[]).map(l=>`<div class="muted">${esc(l.name)}: ${l.qty} ${uq(l.unit)} × ${l.price} = ${money(lineTotal(l))}</div>`).join("")}<div class="total">${money(o.total)} جنيه</div><div class="sts">${STS.map(([k,l])=>`<button class="st ${o[k]?"on":""}" onclick="setSt(${o.id},'${k}')">${l}${o[k]?`<small>${esc(String(o[k]).slice(5))}</small>`:""}</button>`).join("")}</div><div class="row" style="margin-top:8px"><button class="btn sm" onclick="editOrder(${o.id})">✏️ تعديل</button><button class="btn sm grey" onclick="delOrder(${o.id})">🗑 حذف</button></div></div>`}).join("")||'<div class="card muted">مفيش طلبات</div>'}
+  return `<div class="card"><div class="line"><b>${esc(o.customer)}</b><span class="muted">${esc(o.date)} ${esc(o.time)} ${pend(o.id)?"⏳":"✓"}</span></div>${o.seller?`<div class="muted">البائع: ${esc(o.seller)}</div>`:""}${(o.lines||[]).filter(l=>!l.svc).map(l=>`<div class="muted">${esc(l.name)}: ${l.qty} ${uq(l.unit)} × ${l.price} = ${money(lineTotal(l))}</div>`).join("")}${(o.lines||[]).some(l=>l.svc)?`<div class="line"><b>حساب الأوردر</b><b>${money((o.lines||[]).filter(l=>!l.svc).reduce((s,l)=>s+lineTotal(l),0))} ج</b></div>${(o.lines||[]).filter(l=>l.svc).map(l=>`<div class="line"><span>🚚 ${esc(l.name)}</span><b>${money(lineTotal(l))} ج</b></div>`).join("")}`:""}<div class="total">${money(o.total)} جنيه</div><div class="sts">${STS.map(([k,l])=>`<button class="st ${o[k]?"on":""}" onclick="setSt(${o.id},'${k}')">${l}${o[k]?`<small>${esc(String(o[k]).slice(5))}</small>`:""}</button>`).join("")}</div><div class="row" style="margin-top:8px"><button class="btn sm" onclick="editOrder(${o.id})">✏️ تعديل</button><button class="btn sm grey" onclick="delOrder(${o.id})">🗑 حذف</button></div></div>`}).join("")||'<div class="card muted">مفيش طلبات</div>'}
 function setSt(id,k){const o=orders.find(x=>x.id==id);o[k]=o[k]?"":nowStr();st("sl_orders",orders);enq({a:"st",id,k,v:o[k]});renderOrders()}
 function delOrder(id){if(!confirm("حذف الطلب؟"))return;orders=orders.filter(o=>o.id!=id);st("sl_orders",orders);enq({a:"del",id});renderOrders()}
-function editOrder(id){const o=orders.find(x=>x.id==id);editId=id;cur=o.lines.map(l=>({...l}));$("cust").value=o.customer;setDT(o.date,o.time);$("savebtn").textContent="💾 حفظ التعديل";$("cancelEdit").classList.remove("hide");tab(1);renderLines()}
+function editOrder(id){const o=orders.find(x=>x.id==id);editId=id;cur=o.lines.filter(l=>!l.svc).map(l=>({...l}));{const sv=o.lines.find(l=>l.svc);$("dlv").value=sv?sv.price:""}$("cust").value=o.customer;setDT(o.date,o.time);$("savebtn").textContent="💾 حفظ التعديل";$("cancelEdit").classList.remove("hide");tab(1);renderLines()}
 function addPay(kind,amount,note,customer,order_id){const p={id:Date.now(),pay_date:today(),kind,amount,note:note||"",customer:customer||"",order_id:order_id||null};
  pays.unshift(p);st("sl_pay",pays);enq({a:"pay",id:p.id,p});rerender()}
 
@@ -314,7 +317,7 @@ async function sharePdf(){const f=new File([pdfBlob(fitDoc(prtDoc))],prtName+".p
  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e&&e.name=="AbortError")return}
  const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;a.click();alert("الجهاز ده مش بيدعم المشاركة المباشرة، الملف اتحمّل، ابعته من التحميلات")}
 function copyPrt(){(navigator.clipboard?navigator.clipboard.writeText(prtText):Promise.reject()).then(()=>alert("اتنسخ، الصقه في واتساب")).catch(()=>alert("النسخ مش متاح هنا، استخدم مشاركة PDF"))}
-function menuPdf(){const g={};prices.filter(p=>+p.price>0).forEach(p=>{const c=p.category||"أصناف أخرى";(g[c]=g[c]||[]).push(p)});
+function menuPdf(){const g={};prices.filter(p=>+p.price>0&&p.in_menu!==false).forEach(p=>{const c=p.category||"أصناف أخرى";(g[c]=g[c]||[]).push(p)});
  const nz=x=>x.replace(/[\u064B-\u065F\u0640]/g,"").replace(/[أإآٱ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/\s+/g," ").trim();
  Object.values(g).forEach(a=>a.sort((u,v)=>nz(u.name).localeCompare(nz(v.name),"ar",{numeric:true})));
  const ks=Object.keys(g).sort((a,b)=>(a=="أصناف أخرى")-(b=="أصناف أخرى")),ct=cfg.contact||"01070675060";
@@ -385,7 +388,7 @@ function rcRestore(){const a=rcHist(rc.id),e=a[+$("rcver").value];if(!e)return;i
 function rcSave(){const pp=prodOf(rc);if(!pp){alert("اختر الصنف الأول");return}if(!rc.lines.length||!(rc.yield>0)){alert("أضف خامة، وحدد الكمية المنتجة أكبر من صفر");return}
  {const o=recs.find(x=>x.id==rc.id);if(o)rcHistPush(o)}
  const sp=salePr(rc),r={...rc,name:pp.name,sale_unit:pp.unit,sale_price:sp};delete r._sp;recs=recs.some(x=>x.id==r.id)?recs.map(x=>x.id==r.id?r:x):[...recs,r];st("sl_recs",recs);
- if(+pp.price!=sp){pp.price=sp;st("sl_prod",prices);enq({a:"prod",id:pp.id,p:{name:pp.name,price:pp.price,unit:pp.unit,category:pp.category||"",sort:prices.indexOf(pp)}});fillItems()}
+ if(+pp.price!=sp){pp.price=sp;st("sl_prod",prices);enq({a:"prod",id:pp.id,p:{name:pp.name,price:pp.price,unit:pp.unit,category:pp.category||"",in_menu:pp.in_menu!==false,sort:prices.indexOf(pp)}});fillItems()}
  enq({a:"rec",id:r.id,p:{name:r.name,product_id:r.product_id,yield:r.yield,lines:r.lines,sale_unit:r.sale_unit||"kg",sale_price:+r.sale_price||0}});closeRec()}
 function delRec(id){if(!confirm("حذف الوصفة؟"))return;recs=recs.filter(r=>r.id!=id);st("sl_recs",recs);enq({a:"recdel",id});closeRec()}
 
@@ -498,12 +501,12 @@ function bzExport(){const b=bzById(bzId);if(!b)return;const t=bzStat(b),two=b.da
  {n:"xl/worksheets/sheet1.xml",d:xSheet(R,[22,10,14,16,16,10,12,...(two?[12]:[]),10,16,14,16,12])},{n:"xl/worksheets/sheet2.xml",d:xSheet(E,[24,12,30])},{n:"xl/worksheets/sheet3.xml",d:xSheet(S,[46,18])}];
  const blob=zipStore(files),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="SweetyLand-bazaar-"+String(b.bz_date||"").replace(/[^0-9-]/g,"")+".xlsx";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
 // ---- الأسعار ----
-function renderPrices(){$("cats").innerHTML=[...new Set(prices.map(p=>p.category).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join("");const hr=p=>recs.some(r=>r.product_id==p.id),nr=prices.filter(p=>!hr(p)).length;$("plist").innerHTML=`<div class="muted" style="margin:2px 0 6px">${nr?`⚠️ ${nr} صنف بدون وصفة`:"✓ كل الأصناف ليها وصفة"}</div>`+'<div class="ph"><span>الصنف</span><span>القسم</span><span>السعر</span><span>الوحدة</span><span></span></div>'+prices.map((p,i)=>`<div class="pr"><span class="nm"><input value="${esc(p.name)}" onchange="prices[${i}].name=this.value;dirty.add(${p.id})"><i class="rbd ${hr(p)?"ok":"no"}">${hr(p)?"✓ وصفة":"بدون وصفة"}</i></span><input class="cat" list="cats" placeholder="القسم (مثال: النواعم)" value="${esc(p.category)}" onchange="prices[${i}].category=this.value.trim();dirty.add(${p.id})"><input type="number" inputmode="decimal" value="${p.price||""}" placeholder="بدون سعر" onchange="prices[${i}].price=+this.value;dirty.add(${p.id});renderPrices()"><select style="flex:1;padding:14px 4px" onchange="setUnit(${i},this.value)">${unitOpts(p.unit)}</select><button class="x" onclick="delPrice(${i})">✕</button></div>`).join("")}
+function renderPrices(){$("cats").innerHTML=[...new Set(prices.map(p=>p.category).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join("");const hr=p=>recs.some(r=>r.product_id==p.id),nr=prices.filter(p=>!hr(p)).length;$("plist").innerHTML=`<div class="muted" style="margin:2px 0 6px">${nr?`⚠️ ${nr} صنف بدون وصفة`:"✓ كل الأصناف ليها وصفة"}</div>`+'<div class="ph"><span>الصنف</span><span>القسم</span><span>السعر</span><span>الوحدة</span><span></span></div>'+prices.map((p,i)=>`<div class="pr"><span class="nm"><input value="${esc(p.name)}" onchange="prices[${i}].name=this.value;dirty.add(${p.id})"><i class="rbd ${hr(p)?"ok":"no"}">${hr(p)?"✓ وصفة":"بدون وصفة"}</i></span><input class="cat" list="cats" placeholder="القسم (مثال: النواعم)" value="${esc(p.category)}" onchange="prices[${i}].category=this.value.trim();dirty.add(${p.id})"><input type="number" inputmode="decimal" value="${p.price||""}" placeholder="بدون سعر" onchange="prices[${i}].price=+this.value;dirty.add(${p.id});renderPrices()"><select style="flex:1;padding:14px 4px" onchange="setUnit(${i},this.value)">${unitOpts(p.unit)}</select><button class="x" onclick="delPrice(${i})">✕</button><label class="lk" style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" style="width:auto;flex:none" ${p.in_menu!==false?"checked":""} onchange="prices[${i}].in_menu=this.checked;dirty.add(${p.id})"> يظهر في المنيو المطبوع</label></div>`).join("")}
 function unitOpts(u){const all=[...new Set(["kg","pc","cup",...prices.map(x=>x.unit)])];return all.map(k=>`<option value="${esc(k)}" ${k==u?"selected":""}>${esc(UL[k]||k)}</option>`).join("")+'<option value="__new">＋ وحدة جديدة…</option>'}
 function setUnit(i,v){if(v=="__new"){v=(prompt("اسم الوحدة الجديدة (مثال: علبة)")||"").trim();if(!v){renderPrices();return}}prices[i].unit=v;dirty.add(prices[i].id);renderPrices()}
 function addPrice(){const p={id:Date.now(),name:"صنف جديد",price:0,unit:"kg",category:""};prices.push(p);dirty.add(p.id);renderPrices()}
 function delPrice(i){if(!confirm("حذف الصنف؟ الطلبات القديمة مش هتتأثر"))return;const p=prices.splice(i,1)[0];dirty.delete(p.id);st("sl_prod",prices);enq({a:"prodel",id:p.id});renderPrices()}
-function savePrices(){prices.forEach((p,i)=>{if(dirty.has(p.id))enq({a:"prod",id:p.id,p:{name:p.name,price:p.price,unit:p.unit,category:p.category||"",sort:i}})});dirty.clear();st("sl_prod",prices);alert("تم حفظ الأسعار");fillItems()}
+function savePrices(){prices.forEach((p,i)=>{if(dirty.has(p.id))enq({a:"prod",id:p.id,p:{name:p.name,price:p.price,unit:p.unit,category:p.category||"",in_menu:p.in_menu!==false,sort:i}})});dirty.clear();st("sl_prod",prices);alert("تم حفظ الأسعار");fillItems()}
 function saveCfg(){cfg={seller:$("seller").value.trim(),contact:$("contact").value.trim()};st("sl_cfg",cfg);sync(true)}
 
 // ---- المزامنة مع قاعدة البيانات ----
@@ -548,7 +551,7 @@ async function sync(manual){const say=m=>{$("syncstat").textContent=m;$("syncsta
    if(!rc){recs=rr.map(r=>({...r,yield:+r.yield,sale_price:+r.sale_price||0,sale_unit:r.sale_unit||"kg",lines:r.lines||[]}));st("sl_recs",recs)}
    if(!bzId){bzs=zz.map(r=>({...r,cash1:r.cash1==null?null:+r.cash1,cash2:r.cash2==null?null:+r.cash2,items:r.items||[],expenses:r.expenses||[]}));st("sl_bz",bzs)}
    
-   if($("s3").classList.contains("hide")&&p.length&&!dirty.size){prices=p.map(r=>({id:r.id,name:r.name,price:+r.price,unit:r.unit,category:r.category||""}));st("sl_prod",prices)}
+   if($("s3").classList.contains("hide")&&p.length&&!dirty.size){prices=p.map(r=>({id:r.id,name:r.name,price:+r.price,unit:r.unit,category:r.category||"",in_menu:r.in_menu!==false}));st("sl_prod",prices)}
    applyRecPrices()}
   say("✓ متحدّث "+hm());if(bzId)bzStatus()}
  catch(e){say("⏳ مفيش نت أو فيه مشكلة، "+ld("sl_q",[]).length+" تعديل مستني الإرسال")}
@@ -557,7 +560,7 @@ $("seller").value=cfg.seller||"";$("contact").value=cfg.contact||"01070675060";
 addEventListener("online",()=>sync());setInterval(()=>{if(!document.hidden)sync()},30000);
 document.addEventListener("wheel",()=>{const a=document.activeElement;if(a&&a.tagName=="INPUT"&&a.type=="number")a.blur()},{passive:true,capture:true});
 document.addEventListener("keydown",e=>{const a=document.activeElement;if(a&&a.tagName=="INPUT"&&a.type=="number"&&(e.key=="ArrowUp"||e.key=="ArrowDown"))e.preventDefault();if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.code=="KeyZ"&&curTab==9&&bzId){e.preventDefault();bzUndo()}},true);
-const APP_V="v2026.12.14-r25";$("ver").textContent=APP_V;
+const APP_V="v2026.12.15-r26";$("ver").textContent=APP_V;
 let newV="";
 function doUpd(){const t=ld("sl_upd",{});if(newV&&t.v===newV&&Date.now()-t.t<180000){$("updmsg").textContent="⏳ النسخة الجديدة لسه بتتنشر على الاستضافة. استنى دقيقتين وجرّب تاني (مفيش ريلود تاني دلوقتي)";return}
  st("sl_upd",{v:newV,t:Date.now()});location.replace(location.pathname+"?v="+Date.now())}
