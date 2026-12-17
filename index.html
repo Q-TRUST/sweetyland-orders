@@ -183,6 +183,7 @@ section.hide{display:none!important}
 </section>
 
 <div id="prt" class="hide"><div class="noprt"><button class="btn" onclick="sharePdf()">📤 مشاركة PDF (واتساب وغيره)</button><button class="btn mint" onclick="copyPrt()">📋 نسخ كنص (واتساب)</button><button class="btn grey" onclick="$('prt').classList.add('hide')">إغلاق</button></div><div id="prtbody"></div></div>
+<style id="cashcss">.cashtw{overflow-x:auto;padding:6px}.cashtb{width:100%;border-collapse:collapse;font-size:13px;text-align:center}.cashtb th,.cashtb td{padding:7px 3px;border-bottom:1px solid #0001;text-align:center}.cashtb th{position:sticky;top:0;background:inherit;font-weight:700}.cashtb .nw{white-space:nowrap}.cashtb .dsc{min-width:60px;word-break:break-word}.cashtb td.in{font-weight:700}.cashtb td.out{font-weight:700}.cashtb .x{padding:2px 6px;width:auto;min-width:0;margin:0;font-size:12px}</style>
 <datalist id="cats"></datalist>
 <script>
 const SB="https://yggtdcqgcvfkioxxqwja.supabase.co/rest/v1/",KEY="sb_publishable_l_HFKhwbNF3Zfu63_P4I6A_RMvA3d6m";
@@ -255,7 +256,9 @@ function addPay(kind,amount,note,customer,order_id){const p={id:Date.now(),pay_d
 function renderCash(){const S=(k,d)=>pays.filter(p=>p.kind==k&&(!d||p.pay_date==d)).reduce((s,p)=>s+p.amount,0);
  const i=S("in"),o=S("out"),t=today();
  $("cashsum").innerHTML=`<div>الوارد<b class="in">${money(i)}</b></div><div>المنصرف<b class="out">${money(o)}</b></div><div>الرصيد<b>${money(i-o)}</b></div><div>وارد اليوم<b class="in">${money(S("in",t))}</b></div>`;
- $("cashlist").innerHTML=pays.slice(0,150).map(p=>`<div class="card"><div class="line"><b class="${p.kind}">${p.kind=="in"?"＋":"−"} ${money(p.amount)}</b><span class="muted">${esc(p.pay_date)}</span></div><div class="muted">${esc(p.customer)} ${esc(p.note)}</div><button class="x" onclick="delPay(${p.id})">✕ حذف</button></div>`).join("")||'<div class="card muted">مفيش حركات</div>'}
+ const A=[...pays].sort((a,b)=>String(a.pay_date).localeCompare(String(b.pay_date))||a.id-b.id);let bal=0;A.forEach(p=>{bal+=p.kind=="in"?p.amount:-p.amount;p._bal=bal});
+ const R=A.slice().reverse().slice(0,300);
+ $("cashlist").innerHTML=R.length?`<div class="card cashtw"><table class="cashtb"><thead><tr><th>التاريخ</th><th>البيان</th><th>وارد</th><th>منصرف</th><th>الرصيد</th><th></th></tr></thead><tbody>${R.map(p=>`<tr><td class="nw">${esc(p.pay_date)}</td><td class="dsc">${esc([p.customer,p.note].filter(Boolean).join(" - "))}</td><td class="in">${p.kind=="in"?money(p.amount):""}</td><td class="out">${p.kind!="in"?money(p.amount):""}</td><td class="bl"><b>${money(p._bal)}</b></td><td><button class="x" onclick="delPay(${p.id})">✕</button></td></tr>`).join("")}</tbody></table></div>`:'<div class="card muted">مفيش حركات</div>'}
 function addCash(){const a=parseFloat($("pa").value);if(!(a>0)){alert("اكتب المبلغ");return}
  addPay($("pk").value,a,$("pn").value.trim());$("pa").value="";$("pn").value=""}
 function delPay(id){if(!confirm("حذف الحركة؟"))return;pays=pays.filter(p=>p.id!=id);st("sl_pay",pays);enq({a:"paydel",id});rerender()}
@@ -561,7 +564,7 @@ $("seller").value=cfg.seller||"";$("contact").value=cfg.contact||"01070675060";
 addEventListener("online",()=>sync());setInterval(()=>{if(!document.hidden)sync()},15000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync()});addEventListener("focus",()=>sync());
 document.addEventListener("wheel",()=>{const a=document.activeElement;if(a&&a.tagName=="INPUT"&&a.type=="number")a.blur()},{passive:true,capture:true});
 document.addEventListener("keydown",e=>{const a=document.activeElement;if(a&&a.tagName=="INPUT"&&a.type=="number"&&(e.key=="ArrowUp"||e.key=="ArrowDown"))e.preventDefault();if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.code=="KeyZ"&&curTab==9&&bzId){e.preventDefault();bzUndo()}},true);
-const APP_V="v2026.12.17-r27";$("ver").textContent=APP_V;
+const APP_V="v2026.12.17-r28";$("ver").textContent=APP_V;
 let newV="";
 function doUpd(){const t=ld("sl_upd",{});if(newV&&t.v===newV&&Date.now()-t.t<180000){$("updmsg").textContent="⏳ النسخة الجديدة لسه بتتنشر على الاستضافة. استنى دقيقتين وجرّب تاني (مفيش ريلود تاني دلوقتي)";return}
  st("sl_upd",{v:newV,t:Date.now()});location.replace(location.pathname+"?v="+Date.now())}
