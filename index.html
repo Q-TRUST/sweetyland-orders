@@ -183,7 +183,7 @@ section.hide{display:none!important}
 </section>
 
 <div id="prt" class="hide"><div class="noprt"><button class="btn" onclick="sharePdf()">📤 مشاركة PDF (واتساب وغيره)</button><button class="btn mint" onclick="copyPrt()">📋 نسخ كنص (واتساب)</button><button class="btn grey" onclick="$('prt').classList.add('hide')">إغلاق</button></div><div id="prtbody"></div></div>
-<style id="cashcss">.cashtw{overflow-x:auto;padding:6px}.cashtb{width:100%;border-collapse:collapse;font-size:13px;text-align:center}.cashtb th,.cashtb td{padding:7px 3px;border-bottom:1px solid #0001;text-align:center}.cashtb th{position:sticky;top:0;background:inherit;font-weight:700}.cashtb .nw{white-space:nowrap}.cashtb .dsc{min-width:60px;word-break:break-word}.cashtb td.in{font-weight:700}.cashtb td.out{font-weight:700}.cashtb .x{padding:2px 6px;width:auto;min-width:0;margin:0;font-size:12px}</style>
+<style id="cashcss">.cashtw{overflow-x:auto;padding:6px}.cashtb{width:100%;border-collapse:collapse;font-size:13px;text-align:center}.cashtb th,.cashtb td{padding:7px 3px;border-bottom:1px solid #0001;text-align:center}.cashtb th{position:sticky;top:0;background:inherit;font-weight:700}.cashtb .nw{white-space:nowrap}.cashtb .dsc{min-width:60px;word-break:break-word}.cashtb td.in{font-weight:700}.cashtb td.out{font-weight:700}.cashtb .x{padding:2px 6px;width:auto;min-width:0;margin:0;font-size:12px}#cashlist{display:block!important;width:100%}#cashlist .cashtw{width:100%;box-sizing:border-box;margin-inline:auto}@media(min-width:900px){.cashtw{padding:10px 18px}.cashtb{font-size:17px}.cashtb th,.cashtb td{padding:13px 14px}.cashtb th{font-size:16px;background:#fff;border-bottom:2px solid #e8749f55}.cashtb .dsc{min-width:240px}.cashtb tbody tr:hover{background:#fdf0f5}.cashtb .x{font-size:14px;padding:4px 12px}}</style>
 <datalist id="cats"></datalist>
 <script>
 const SB="https://yggtdcqgcvfkioxxqwja.supabase.co/rest/v1/",KEY="sb_publishable_l_HFKhwbNF3Zfu63_P4I6A_RMvA3d6m";
@@ -564,7 +564,7 @@ $("seller").value=cfg.seller||"";$("contact").value=cfg.contact||"01070675060";
 addEventListener("online",()=>sync());setInterval(()=>{if(!document.hidden)sync()},15000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync()});addEventListener("focus",()=>sync());
 document.addEventListener("wheel",()=>{const a=document.activeElement;if(a&&a.tagName=="INPUT"&&a.type=="number")a.blur()},{passive:true,capture:true});
 document.addEventListener("keydown",e=>{const a=document.activeElement;if(a&&a.tagName=="INPUT"&&a.type=="number"&&(e.key=="ArrowUp"||e.key=="ArrowDown"))e.preventDefault();if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.code=="KeyZ"&&curTab==9&&bzId){e.preventDefault();bzUndo()}},true);
-const APP_V="v2026.12.17-r28";$("ver").textContent=APP_V;
+const APP_V="v2026.12.17-r29";$("ver").textContent=APP_V;
 let newV="";
 function doUpd(){const t=ld("sl_upd",{});if(newV&&t.v===newV&&Date.now()-t.t<180000){$("updmsg").textContent="⏳ النسخة الجديدة لسه بتتنشر على الاستضافة. استنى دقيقتين وجرّب تاني (مفيش ريلود تاني دلوقتي)";return}
  st("sl_upd",{v:newV,t:Date.now()});location.replace(location.pathname+"?v="+Date.now())}
