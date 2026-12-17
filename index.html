@@ -537,11 +537,12 @@ async function send(op){const rq=(t,m,b,h)=>fetch(SB+t,{method:m,headers:{...H,.
  else if(op.a=="buy")r.push(await ins("purchases",op.p));
  else if(op.a=="buyst")r.push(await pat("purchases",op.id,{bought:op.v}));
  else if(op.a=="buydel")r.push(await pat("purchases",op.id,iso()));
- if(r.some(x=>!x.ok))throw 0}
+ const bad=r.find(x=>!x.ok);if(bad)throw {st:bad.status}}
 async function sync(manual){const say=m=>{$("syncstat").textContent=m;$("syncstat2").textContent=m};
  if(busy)return;busy=1;
  try{let q;
-  while((q=ld("sl_q",[])).length){const sent=JSON.stringify(q[0]);await send(q[0]);
+  while((q=ld("sl_q",[])).length){const sent=JSON.stringify(q[0]);
+   try{await send(q[0])}catch(e){if(e&&e.st>=400&&e.st<500&&e.st!=408&&e.st!=429){const f=ld("sl_qfail",[]);f.push({op:q[0],st:e.st,t:nowStr()});st("sl_qfail",f.slice(-50))}else throw e}
    q=ld("sl_q",[]);if(JSON.stringify(q[0])==sent){q.shift();st("sl_q",q)}}
   const g=t=>fetch(SB+t,{headers:H}).then(r=>{if(!r.ok)throw 0;return r.json()});
   const [o,p,y,dd,bb,mm,rr,zz]=await Promise.all([g("orders?select=*&deleted_at=is.null&order=id.desc&limit=2000"),g("products?select=*&deleted_at=is.null&order=sort,id"),g("payments?select=*&deleted_at=is.null&order=id.desc&limit=5000"),g("debts?select=*&deleted_at=is.null&order=id.desc&limit=5000"),g("purchases?select=*&deleted_at=is.null&order=id"),g("materials?select=*&deleted_at=is.null&order=id"),g("recipes?select=*&deleted_at=is.null&order=id"),g("bazaars?select=*&deleted_at=is.null&order=id.desc")]);
@@ -557,10 +558,10 @@ async function sync(manual){const say=m=>{$("syncstat").textContent=m;$("syncsta
  catch(e){say("⏳ مفيش نت أو فيه مشكلة، "+ld("sl_q",[]).length+" تعديل مستني الإرسال")}
  busy=0;rerender()}
 $("seller").value=cfg.seller||"";$("contact").value=cfg.contact||"01070675060";
-addEventListener("online",()=>sync());setInterval(()=>{if(!document.hidden)sync()},30000);
+addEventListener("online",()=>sync());setInterval(()=>{if(!document.hidden)sync()},15000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync()});addEventListener("focus",()=>sync());
 document.addEventListener("wheel",()=>{const a=document.activeElement;if(a&&a.tagName=="INPUT"&&a.type=="number")a.blur()},{passive:true,capture:true});
 document.addEventListener("keydown",e=>{const a=document.activeElement;if(a&&a.tagName=="INPUT"&&a.type=="number"&&(e.key=="ArrowUp"||e.key=="ArrowDown"))e.preventDefault();if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.code=="KeyZ"&&curTab==9&&bzId){e.preventDefault();bzUndo()}},true);
-const APP_V="v2026.12.15-r26";$("ver").textContent=APP_V;
+const APP_V="v2026.12.17-r27";$("ver").textContent=APP_V;
 let newV="";
 function doUpd(){const t=ld("sl_upd",{});if(newV&&t.v===newV&&Date.now()-t.t<180000){$("updmsg").textContent="⏳ النسخة الجديدة لسه بتتنشر على الاستضافة. استنى دقيقتين وجرّب تاني (مفيش ريلود تاني دلوقتي)";return}
  st("sl_upd",{v:newV,t:Date.now()});location.replace(location.pathname+"?v="+Date.now())}
